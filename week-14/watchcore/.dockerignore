@@ -1,0 +1,22 @@
+# Never bake a developer's secrets or local state into an image.
+.env
+.git
+.gitignore
+
+# Python / test artefacts
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+tests/
+
+# Local job database - the container gets a fresh one on the mounted volume.
+data/
+
+# Docs and screenshots - the README is copied explicitly by the Dockerfile.
+*.md
+!README.md
+*.png
+!WebUI_*.png
+*.ipynb

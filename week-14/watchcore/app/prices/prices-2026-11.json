@@ -1,0 +1,8 @@
+{
+  "version": "prices-2026-11",
+  "note": "Toy rates in USD per 1K tokens, for teaching. Replace with your provider's published prices.",
+  "input_per_1k": 0.005,
+  "output_per_1k": 0.015,
+  "cache_read_per_1k": 0.0005,
+  "cache_creation_per_1k": 0.00625
+}

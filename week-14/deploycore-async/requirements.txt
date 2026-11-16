@@ -1,0 +1,30 @@
+# --- Always required (the app, the local queue and the tests run on these alone:
+#     no key, no network, no Redis, no Docker) ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+markdown==3.7
+httpx==0.28.1
+pytest==8.3.4
+
+# --- The OpenAI SDK - the answer path ALWAYS calls the model (no scripted path) ---
+openai==2.14.0
+
+# --- Observability - the REAL OpenTelemetry SDK (Apache 2.0, vendor-neutral).
+#     Console exporter by default (no infra); OTLP -> a local Jaeger all-in-one when
+#     OTEL_EXPORTER=otlp. opentelemetry-api and -semantic-conventions arrive as
+#     transitive deps of the SDK. ---
+opentelemetry-sdk==1.29.0
+opentelemetry-exporter-otlp==1.29.0
+opentelemetry-instrumentation-fastapi==0.50b0
+
+# --- The production queue: QUEUE_BACKEND=celery + a Redis you point REDIS_URL at.
+#     Installed by default so `celery -A app.celery_app worker` is one command away,
+#     and so tests/test_celery_app.py can assert the broker config without a broker. ---
+celery==5.4.0
+redis==5.2.1
+
+# --- week14_notebook.ipynb only ---
+requests==2.32.3
+ipython==8.31.0

@@ -1,0 +1,63 @@
+# DeployCore async stack - OPTIONAL. Nothing here is needed to run this package.
+#
+#   The default (QUEUE_BACKEND=local) needs no broker at all:
+#       uvicorn app.main:app --reload
+#
+#   This file is for the production shape, when you want the real thing:
+#       docker compose up                 -> redis + api + worker
+#       docker compose up redis           -> just the broker, run api/worker locally
+#
+#   No Docker? Install Redis natively (Memurai or WSL on Windows), set
+#   QUEUE_BACKEND=celery, and run the two processes yourself:
+#       uvicorn app.main:app --reload
+#       celery -A app.celery_app worker --loglevel=info --pool=solo
+#
+# Note what the `api` and `worker` services have in common: the SAME image, built
+# from the same Dockerfile, with a different command. That is the whole deployment
+# story for a queue - you scale the two independently because they share nothing
+# but the broker.
+services:
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    image: deploycore:dev
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      QUEUE_BACKEND: celery
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      # The SQLite result backend lives here, so finished jobs survive a restart.
+      - ./data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    image: deploycore:dev
+    # Same image as `api`. Different command. That is the entire difference.
+    command: celery -A app.celery_app worker --loglevel=info --concurrency=2
+    # The image's HEALTHCHECK curls /health; a Celery worker serves no HTTP.
+    healthcheck:
+      disable: true
+    env_file: .env
+    environment:
+      QUEUE_BACKEND: celery
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy

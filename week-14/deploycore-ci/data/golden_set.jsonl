@@ -1,0 +1,5 @@
+{"id": "disk-full", "question": "billing-api is failing its readiness check, what's wrong?", "expect_markers": ["[1]", "[2]"], "min_groundedness": 0.8}
+{"id": "logrotate", "question": "the billing-api disk filled again an hour after I cleared it", "expect_markers": ["[2]"], "min_groundedness": 0.8}
+{"id": "restart", "question": "how do I safely restart billing-api after reclaiming disk space?", "expect_markers": ["[1]"], "min_groundedness": 0.8}
+{"id": "grounded", "question": "what fills the billing-api disk?", "expect_markers": ["[1]"], "min_groundedness": 0.8}
+{"id": "citations-present", "question": "give me the remediation steps for billing-api readiness failure", "expect_markers": ["[1]", "[2]"], "min_groundedness": 0.8}

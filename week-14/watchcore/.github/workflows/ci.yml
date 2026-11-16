@@ -1,0 +1,127 @@
+# DeployCore CI/CD - test -> eval-gate -> build -> deploy.
+#
+# The dependency graph IS the shipping policy. `needs:` means a job cannot start
+# until the jobs it names are green, so nobody can deploy a build whose evals
+# failed - the deploy job simply never becomes eligible. Mark `test` and
+# `eval-gate` as required status checks in branch protection and the merge button
+# enforces the same policy for humans.
+#
+# Two of these four jobs are ordinary software CI (test, build). The other two are
+# where AI services get burned: an eval gate that measures the ANSWERS, and a
+# deploy that stamps the prompt version and model id onto the artefact.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  # The pinned model and the active prompt version, in one place. They are asserted
+  # against the running container in the deploy job.
+  OPENAI_MODEL: gpt-5.4-mini-2026-03-17
+  PROMPT_VERSION: answer-v4
+
+jobs:
+  # ── 1. Ordinary software CI: does the code run? ─────────────────────────────
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Settings validate at import, so the suite needs a key present to collect at all.
+      # The model client is stubbed (tests/conftest.py), so it is never actually called.
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Includes the model-pin and prompt-version guards in tests/test_versioning.py.
+      - run: pytest -q
+
+  # ── 2. AI-specific: are the ANSWERS still good enough to ship? ──────────────
+  eval-gate:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Scores the golden set against the live model - a few cents and a few seconds
+      # per push, the price of measuring real answer quality. Exits non-zero below
+      # EVAL_THRESHOLD, which blocks build and deploy.
+      - name: Eval gate (golden set must pass >= EVAL_THRESHOLD)
+        run: python eval_gate.py
+
+  # ── 3. Build gate - does it still build on a clean runner? ─────────────
+  build:
+    needs: test          # TODO(TASK 5): what should build wait for?
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image - a gate, nothing is kept (deploy builds the release)
+        run: docker build --build-arg GIT_SHA=${GITHUB_SHA} -t deploycore:${GITHUB_SHA} .
+
+  # ── 4. Deploy - only from main, only when everything above is green ────────
+  deploy:
+    needs: [build]       # TODO(TASK 5): deploy must wait for every gate
+    if: github.ref == 'refs/heads/main'      # PRs run everything except deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # THIS is where the shipped artefact is made - `build` above only proved the
+      # image builds. Same Dockerfile, same SHA, so it is the same recipe; saved
+      # and uploaded below, since no registry is invented here.
+      - name: Build the release image (tag = git SHA)
+        run: docker build --build-arg GIT_SHA=${GITHUB_SHA} -t deploycore:${GITHUB_SHA} .
+
+      # The container needs the key (`openai_api_key` has no default, so settings fail
+      # at import and uvicorn never binds) plus the two stamp values it is asserted
+      # against. `-e VAR` with no value passes each through from the job env, so the
+      # secret never appears on the command line.
+      - name: Verify the image serves the provenance triple it was stamped with
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          docker run -d --name deploycore-check -p 8000:8000 \
+            -e OPENAI_API_KEY -e PROMPT_VERSION -e OPENAI_MODEL \
+            deploycore:${GITHUB_SHA}
+          for i in $(seq 1 30); do curl -fs localhost:8000/health && break; sleep 1; done
+          # The loop above cannot fail on its own, so assert once more and dump the
+          # container's logs if the app never came up.
+          curl -fs localhost:8000/health || { docker logs deploycore-check; exit 1; }
+          curl -fs localhost:8000/version -o version.json
+          cat version.json
+          python -c "import json,os; v=json.load(open('version.json')); assert v['prompt_version']==os.environ['PROMPT_VERSION'], v; assert v['model']==os.environ['OPENAI_MODEL'], v; assert v['git_sha']==os.environ['GITHUB_SHA'], v; print('provenance OK:', v)"
+
+      - name: Remove the check container
+        if: always()
+        run: docker rm -f deploycore-check || true
+
+      - name: Save the image as a downloadable deploy artefact
+        run: docker save deploycore:${GITHUB_SHA} | gzip > deploycore-${GITHUB_SHA}.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deploycore-${{ github.sha }}
+          path: deploycore-${{ github.sha }}.tar.gz
+          retention-days: 14
+
+      # The provenance stamp an incident responder reads, published on the run.
+      # Rollback is the mirror image: redeploy the previous SHA tag, or point
+      # PROMPT_VERSION at the previous prompt file and redeploy.
+      - name: Stamp the release (prompt version + model id + SHA)
+        run: |
+          echo "### DeployCore release" >> $GITHUB_STEP_SUMMARY
+          echo "\`prompt=${PROMPT_VERSION} model=${OPENAI_MODEL} sha=${GITHUB_SHA}\`" >> $GITHUB_STEP_SUMMARY
+          echo "Image artefact: \`deploycore-${GITHUB_SHA}.tar.gz\` (GET /version returns the same triple)" >> $GITHUB_STEP_SUMMARY
+          # A registry push and the cloud runtime deploy go here. Use short-lived
+          # OIDC credentials from the encrypted secret store - never a key in the
+          # repo, never a key baked into the image.

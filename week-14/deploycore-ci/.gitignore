@@ -1,0 +1,17 @@
+# Secrets - never commit a filled-in .env. Ship .env.example only.
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Build artefacts
+*.egg-info/
+.coverage
+
+# OS
+.DS_Store
+Thumbs.db

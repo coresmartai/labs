@@ -1,0 +1,19 @@
+# Never bake a developer's secrets or local state into an image.
+.env
+.git
+.gitignore
+.github/
+
+# Python / test artefacts
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+tests/
+
+# Docs - the README and the screenshots it embeds are copied by the Dockerfile,
+# so GET /readme renders complete inside the container. Nothing else here ships.
+*.md
+!README.md
+*.ipynb

@@ -1,0 +1,23 @@
+# DeployCore local stack - the same image the pipeline builds, run on your laptop.
+#
+#   docker compose up --build
+#
+# Docker is OPTIONAL for this package: `uvicorn app.main:app --reload` runs the
+# service, `pytest -q` runs the tests and `python eval_gate.py` runs the gate with
+# nothing but pip. The image matters here because it is the artefact the `build`
+# job produces and the `deploy` job ships - so it is worth running once locally.
+services:
+  app:
+    build:
+      context: .
+      args:
+        # The provenance stamp. CI passes the real commit; locally it is dev-local.
+        GIT_SHA: ${GIT_SHA:-dev-local}
+    image: deploycore:dev
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      # Pinned here too, so the model-pin guard has something to assert in this file.
+      # A moving alias here fails tests/test_versioning.py - pin to a dated id.
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini-2026-03-17}

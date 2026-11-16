@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Applied GenAI & Agentic AI Engineering Course Week 14 - DeployCore</title>
+  <style>
+    /* ══════════════════════════════════════════════════════════════
+       Base styles
+       ══════════════════════════════════════════════════════════════ */
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0d1117;
+      --surface:     #161b22;
+      --surface-2:   #21262d;
+      --surface-3:   #2d333b;
+      --border:      #30363d;
+      --text:        #e6edf3;
+      --text-muted:  #7d8590;
+      --blue:        #58a6ff;
+      --blue-dim:    #1f3a5f;
+      --green:       #3fb950;
+      --green-dim:   #1a3a28;
+      --red:         #f85149;
+      --red-dim:     #3d1a1a;
+      --orange:      #d29922;
+      --radius:      8px;
+      --mono:        'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 15px; font-weight: 600; color: var(--text);
+    }
+    .header-title .logo {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, #1a56db, #7e3af2);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+    }
+    .week-badge {
+      background: var(--blue-dim); color: var(--blue);
+      font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 20px;
+      border: 1px solid #1f4080;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    button {
+      cursor: pointer; border: none; border-radius: var(--radius);
+      font-size: 13px; font-weight: 500;
+      transition: opacity 0.15s, transform 0.1s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: transparent; color: var(--text-muted);
+      border: 1px solid var(--border); padding: 6px 12px;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+
+    .btn-primary { background: #1a56db; color: #fff; padding: 8px 16px; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
+    .btn-secondary {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); padding: 8px 16px;
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-3); }
+
+    .btn-demo {
+      background: transparent; color: var(--blue);
+      border: 1px solid var(--blue-dim); padding: 5px 12px; font-size: 12px;
+    }
+    .btn-demo:hover:not(:disabled) { background: var(--blue-dim); }
+
+    #health-chip {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 5px 12px;
+      font-size: 12px; font-weight: 500; cursor: pointer; color: var(--text-muted);
+    }
+    #health-chip:hover { background: var(--surface-3); }
+    #health-chip.online  { color: var(--green); border-color: #1a4a2e; }
+    #health-chip.offline { color: var(--red);   border-color: #4a1a1a; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+    .online  .dot { background: var(--green); box-shadow: 0 0 6px #3fb95088; animation: pulse 2s infinite; }
+    .offline .dot { background: var(--red); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    main {
+      display: grid; grid-template-columns: 380px 1fr;
+      flex: 1; overflow: hidden;
+    }
+
+    .left-panel {
+      display: flex; flex-direction: column;
+      border-right: 1px solid var(--border); overflow: hidden;
+    }
+
+    .panel-section { padding: 16px; border-bottom: 1px solid var(--border); }
+    .panel-section:last-child { border-bottom: none; }
+
+    label {
+      display: block; font-size: 12px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); margin-bottom: 8px;
+    }
+
+    textarea, input[type="email"], input[type="text"], select {
+      width: 100%; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text); font-size: 13px; font-family: inherit;
+      outline: none; transition: border-color 0.15s;
+    }
+    textarea { resize: none; }
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--blue); box-shadow: 0 0 0 3px #1a56db22;
+    }
+
+    #notes {
+      flex: 1; min-height: 0; height: 0;
+      padding: 10px 12px; line-height: 1.6;
+    }
+
+    input[type="email"], input[type="text"] { padding: 8px 12px; height: 38px; }
+    select { padding: 8px 12px; height: 38px; cursor: pointer; }
+    select option { background: var(--surface-2); }
+
+    .input-row {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 8px;
+    }
+
+    .action-btns { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+    .action-btns button { width: 100%; justify-content: center; }
+
+    .right-panel { display: flex; flex-direction: column; overflow: hidden; }
+
+    .pane { display: flex; flex-direction: column; overflow: hidden; }
+    .pane-output { flex: 1; border-bottom: 1px solid var(--border); }
+    .pane-logs   { height: 200px; flex-shrink: 0; }
+
+    .pane-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); flex-shrink: 0;
+    }
+
+    .pane-body {
+      flex: 1; overflow-y: auto; padding: 16px;
+      font-family: var(--mono); font-size: 13px; line-height: 1.6;
+    }
+    .pane-body::-webkit-scrollbar { width: 6px; }
+    .pane-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .placeholder-msg { color: var(--text-muted); font-family: inherit; font-size: 13px; font-style: italic; }
+
+    .j-k    { color: #79c0ff; }
+    .j-s    { color: #a5d6ff; }
+    .j-n    { color: #ffa657; }
+    .j-b    { color: #7ee787; }
+    .j-null { color: var(--text-muted); }
+
+    .log-entry { display: flex; gap: 10px; padding: 2px 0; font-size: 12px; line-height: 1.5; }
+    .log-ts    { color: var(--text-muted); flex-shrink: 0; }
+    .log-level { font-weight: 700; flex-shrink: 0; width: 50px; }
+    .log-msg   { color: var(--text); word-break: break-word; }
+    .log-info    .log-level { color: var(--blue); }
+    .log-success .log-level { color: var(--green); }
+    .log-warn    .log-level { color: var(--orange); }
+    .log-error   .log-level { color: var(--red); }
+
+    .spinner {
+      display: none; width: 14px; height: 14px;
+      border: 2px solid var(--border); border-top-color: var(--blue);
+      border-radius: 50%; animation: spin 0.6s linear infinite; flex-shrink: 0;
+    }
+    .spinner.active { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: var(--red-dim); border: 1px solid #6b2020;
+      border-radius: var(--radius); padding: 12px;
+      color: var(--red); font-family: var(--mono); font-size: 12px; white-space: pre-wrap;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+       DeployCore: provenance chip, answer card,
+       and the eval-gate scorecard
+       ══════════════════════════════════════════════════════════════ */
+
+    :root { --pink: #db61a2; --cyan: #39c5cf; }
+
+    #version-chip {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 5px 12px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      color: var(--text-muted); font-family: var(--mono);
+    }
+    #version-chip:hover { background: var(--surface-3); color: var(--text); }
+
+    .answer-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px; line-height: 1.7;
+    }
+    .cite { color: var(--cyan); font-weight: 600; }
+    .sources { margin-top: 10px; font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .metric {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .metric .k {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--text-muted); font-family: -apple-system, sans-serif;
+    }
+    .metric .v { font-size: 13px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+    .v.ver { color: var(--pink); font-size: 12px; }
+    .v.ground { color: var(--green); }
+
+    .gate-banner {
+      border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;
+      font-family: var(--mono); font-size: 13px; font-weight: 600;
+    }
+    .gate-banner.pass { background: var(--green-dim); border: 1px solid #1a4a2e; color: var(--green); }
+    .gate-banner.fail { background: var(--red-dim);   border: 1px solid #6b2020; color: var(--red); }
+    .gate-banner .sub { display: block; margin-top: 4px; font-weight: 400; color: var(--text-muted); }
+
+    table.cases { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+    table.cases th, table.cases td {
+      border: 1px solid var(--border); padding: 6px 10px; text-align: left;
+    }
+    table.cases th { background: var(--surface); color: var(--text-muted); font-weight: 600; }
+    td.pass { color: var(--green); font-weight: 700; }
+    td.fail { color: var(--red);   font-weight: 700; }
+
+    /* ══════════════════════════════════════════════════════════════
+       end DeployCore styles
+       ══════════════════════════════════════════════════════════════ */
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────── -->
+<header>
+  <div class="header-title">
+    <div class="logo">🤖</div>
+    Applied GenAI & Agentic AI Engineering Course
+    <span class="week-badge">Week 14</span>
+    <span class="header-sub">- DeployCore</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="window.open('/readme','_blank')">📖 README</button>
+    <!-- the provenance triple, one click away -->
+    <div id="version-chip" onclick="checkVersion()" title="GET /version">⌑ version</div>
+    <div id="health-chip" onclick="checkHealth()" title="Click to re-check">
+      <span class="dot"></span>
+      <span id="health-text">Checking…</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── Main layout ─────────────────────────────────────────────── -->
+<main>
+
+  <!-- Left panel -->
+  <div class="left-panel">
+
+    <!-- Primary input -->
+    <div class="panel-section" style="flex:1; display:flex; flex-direction:column;">
+      <div class="input-row">
+        <label style="margin:0">Operational question</label>
+        <button class="btn-demo" onclick="fillDemo()">↺ Fill Demo</button>
+      </div>
+      <textarea id="notes" placeholder="Ask an operational question about billing-api…"></textarea>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="action-btns">
+      <button class="btn-primary" id="btn-main" onclick="doAsk()">
+        <span id="spin-m" class="spinner"></span>
+        🔎 &nbsp;Ask  (POST /ask)
+      </button>
+      <!-- run the same gate the pipeline runs -->
+      <button class="btn-secondary" id="btn-eval" onclick="doEval()">
+        <span id="spin-e" class="spinner"></span>
+        ✅ &nbsp;Run eval gate  (GET /eval)
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Right panel -->
+  <div class="right-panel">
+
+    <div class="pane pane-output">
+      <div class="pane-header">
+        Output
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="output-tag" style="font-size:11px;color:var(--text-muted)"></span>
+          <button class="btn-ghost" style="padding:3px 10px;font-size:11px;display:none" id="btn-format" onclick="toggleFormat()">{ } Format</button>
+          <button class="btn-ghost" style="padding:3px 10px;font-size:11px" onclick="clearOutput()">✕ Clear</button>
+        </div>
+      </div>
+      <div class="pane-body" id="output-body">
+        <span class="placeholder-msg">Answer, provenance stamp, and the eval-gate scorecard will appear here…</span>
+      </div>
+    </div>
+
+    <div class="pane pane-logs">
+      <div class="pane-header">
+        Logs
+        <button class="btn-ghost" style="padding:3px 10px;font-size:11px" onclick="clearLogs()">✕ Clear</button>
+      </div>
+      <div class="pane-body" id="logs-body">
+        <span class="placeholder-msg">Request logs will appear here…</span>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  /* ══════════════════════════════════════════════════════════════════
+     Base styles
+     ════════════════════════════════════════════════════════════════ */
+
+  const API = 'http://localhost:8000';
+
+  let _rawOutputText = '';
+  let _isFormatted   = false;
+  let _renderedHtml  = '';   // the card view, so Format can toggle back to it
+
+  /** Convert any FastAPI `detail` value to a readable string.
+   *  Handles: string (normal errors), array (Pydantic 422), object (fallback). */
+  function _fmtDetail(detail, fallback) {
+    if (!detail) return fallback || 'Unknown error';
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail))
+      return detail.map(d => d.msg || JSON.stringify(d)).join(' | ');
+    return JSON.stringify(detail);
+  }
+
+  function _showFormatBtn(show) {
+    document.getElementById('btn-format').style.display = show ? '' : 'none';
+    _isFormatted = false;
+    document.getElementById('btn-format').textContent = '{ } Format';
+  }
+
+  function toggleFormat() {
+    const body = document.getElementById('output-body');
+    const btn  = document.getElementById('btn-format');
+    if (!_isFormatted) {
+      let src = _rawOutputText.trim();
+      try {
+        body.innerHTML = `<pre>${highlightJSON(JSON.parse(src))}</pre>`;
+        _isFormatted = true; btn.textContent = '≡ Raw';
+        addLog('info', 'Output formatted as JSON.');
+      } catch { addLog('warn', 'Could not parse output as JSON.'); }
+    } else {
+      body.innerHTML = _renderedHtml;
+      _isFormatted = false; btn.textContent = '{ } Format';
+    }
+  }
+
+  async function checkHealth() {
+    const chip = document.getElementById('health-chip');
+    const txt  = document.getElementById('health-text');
+    chip.className = ''; txt.textContent = 'Checking…';
+    try {
+      const r    = await fetch(`${API}/health`);
+      const data = await r.json();
+      chip.className  = 'online';
+      txt.textContent = `Online · ${data.model}`;
+      addLog('success', `Health OK — model: ${data.model}`);
+    } catch (e) {
+      chip.className  = 'offline';
+      txt.textContent = 'Offline';
+      addLog('error', `Health check failed — is the server running? (${e.message})`);
+    }
+  }
+
+  function clearOutput() {
+    document.getElementById('output-body').innerHTML =
+      '<span class="placeholder-msg">Answer, provenance stamp, and the eval-gate scorecard will appear here…</span>';
+    document.getElementById('output-tag').textContent = '';
+    _rawOutputText = ''; _renderedHtml = ''; _showFormatBtn(false);
+  }
+
+  function clearLogs() {
+    document.getElementById('logs-body').innerHTML =
+      '<span class="placeholder-msg">Request logs will appear here…</span>';
+  }
+
+  function addLog(level, msg) {
+    const body = document.getElementById('logs-body');
+    const ph   = body.querySelector('.placeholder-msg');
+    if (ph) ph.remove();
+    const now = new Date().toLocaleTimeString('en-GB', {hour12: false});
+    const div = document.createElement('div');
+    div.className = `log-entry log-${level}`;
+    div.innerHTML =
+      `<span class="log-ts">${now}</span>` +
+      `<span class="log-level">${level.toUpperCase()}</span>` +
+      `<span class="log-msg">${escHtml(msg)}</span>`;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function highlightJSON(obj) {
+    const str = JSON.stringify(obj, null, 2);
+    return escHtml(str).replace(
+      /(&quot;(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\&])*&quot;(?:\s*:)?|\b(?:true|false)\b|\bnull\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      match => {
+        let c = 'n';
+        if (match.startsWith('&quot;'))
+          c = match.endsWith(':') ? 'k' : 's';
+        else if (match === 'true' || match === 'false') c = 'b';
+        else if (match === 'null') c = 'null';
+        return `<span class="j-${c}">${match}</span>`;
+      }
+    );
+  }
+
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function setLoading(active) {
+    document.querySelectorAll('.action-btns button').forEach(b => b.disabled = active);
+    document.querySelectorAll('.spinner').forEach(s => s.classList.toggle('active', active));
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     DeployCore
+     ════════════════════════════════════════════════════════════════ */
+
+  const DEMO_NOTES = 'billing-api is failing its readiness check - what is wrong and how do I fix it?';
+
+  function fillDemo() {
+    document.getElementById('notes').value = DEMO_NOTES;
+    addLog('info', 'Demo question loaded.');
+  }
+
+  function render(html, data, tag) {
+    document.getElementById('output-body').innerHTML = html;
+    document.getElementById('output-tag').textContent = tag;
+    _renderedHtml  = html;
+    _rawOutputText = JSON.stringify(data, null, 2);
+    _showFormatBtn(true);
+  }
+
+  /** GET /version - the provenance triple: which prompt, which model, which commit. */
+  async function checkVersion() {
+    try {
+      const r = await fetch(`${API}/version`);
+      const d = await r.json();
+      addLog('info', `version — prompt=${d.prompt_version} model=${d.model} sha=${d.git_sha}`);
+    } catch (e) { addLog('error', `GET /version failed — ${e.message}`); }
+  }
+
+  /** POST /ask - one answer, stamped with the prompt version that produced it. */
+  async function doAsk() {
+    const question = document.getElementById('notes').value.trim();
+    if (!question) { addLog('warn', 'Question is empty.'); return; }
+
+    clearOutput(); setLoading(true);
+    addLog('info', 'POST /ask');
+    try {
+      const r = await fetch(`${API}/ask`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ question }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(d.detail, r.statusText));
+
+      const answer = escHtml(d.answer).replace(/\[(\d+)\]/g, '<span class="cite">[$1]</span>');
+      const sources = d.citations.map(c => `${c.marker} ${escHtml(c.source)}`).join(' · ');
+      const html =
+        `<div class="answer-card">${answer}` +
+        (sources ? `<div class="sources">${sources}</div>` : '') + `</div>` +
+        `<div class="metrics">` +
+        `<div class="metric"><div class="k">model</div><div class="v ver">${escHtml(d.model)}</div></div>` +
+        `<div class="metric"><div class="k">prompt.version</div><div class="v ver">${escHtml(d.prompt_version)}</div></div>` +
+        `<div class="metric"><div class="k">groundedness</div><div class="v ground">${d.groundedness}</div></div>` +
+        `<div class="metric"><div class="k">latency</div><div class="v">${d.latency_ms} ms</div></div>` +
+        `</div>`;
+      render(html, d, '/ask');
+      addLog('success', `Answer — prompt=${d.prompt_version} grounded=${d.groundedness} citations=${d.citations.length}`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  /** GET /eval - the same scorecard `python eval_gate.py` turns into a CI exit code. */
+  async function doEval() {
+    clearOutput(); setLoading(true);
+    addLog('info', 'GET /eval — running the golden set');
+    try {
+      const r = await fetch(`${API}/eval`);
+      const d = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(d.detail, r.statusText));
+
+      const verdict = d.gate_passed ? 'pass' : 'fail';
+      const rows = d.cases.map(c =>
+        `<tr><td>${escHtml(c.id)}</td>` +
+        `<td>${c.groundedness.toFixed(2)}</td>` +
+        `<td>${c.markers_ok}</td>` +
+        `<td class="${c.passed ? 'pass' : 'fail'}">${c.passed ? 'PASS' : 'FAIL'}</td></tr>`
+      ).join('');
+      const html =
+        `<div class="gate-banner ${verdict}">` +
+        `${d.gate_passed ? '✅ EVAL GATE PASSED' : '⛔ EVAL GATE FAILED — deploy blocked'}` +
+        `<span class="sub">pass rate ${d.pass_rate.toFixed(2)} (${d.passed}/${d.total}) · threshold ${d.threshold.toFixed(2)} · ` +
+        `prompt ${escHtml(d.prompt_version)} · model ${escHtml(d.model)}</span></div>` +
+        `<table class="cases"><tr><th>case</th><th>groundedness</th><th>markers_ok</th><th>result</th></tr>${rows}</table>`;
+      render(html, d, '/eval');
+      const level = d.gate_passed ? 'success' : 'error';
+      addLog(level, `eval gate ${d.gate_passed ? 'PASSED' : 'FAILED'} — rate=${d.pass_rate} threshold=${d.threshold}`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     Init - always runs on load
+     ════════════════════════════════════════════════════════════════ */
+  checkHealth();
+</script>
+</body>
+</html>

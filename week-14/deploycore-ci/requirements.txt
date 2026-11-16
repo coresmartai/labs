@@ -1,0 +1,16 @@
+# --- Always required. The tests run on these alone (no GPU, no network, no Docker);
+#     the app and the eval gate additionally need a real OPENAI_API_KEY ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+markdown==3.7
+httpx==0.28.1
+pytest==8.3.4
+
+# --- The OpenAI SDK - the answer path ALWAYS calls the model (no scripted path) ---
+openai==2.14.0
+
+# --- week14_notebook.ipynb only ---
+requests==2.32.3
+ipython==8.31.0

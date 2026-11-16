@@ -1,0 +1,6 @@
+Runbook context:
+{context}
+
+Question: {question}
+
+Answer concisely, in at most three sentences.

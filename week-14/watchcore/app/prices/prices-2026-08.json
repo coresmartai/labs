@@ -1,0 +1,8 @@
+{
+  "version": "prices-2026-08",
+  "note": "The previous quarter's toy rates, kept so historical costs can be recomputed honestly.",
+  "input_per_1k": 0.006,
+  "output_per_1k": 0.018,
+  "cache_read_per_1k": 0.0006,
+  "cache_creation_per_1k": 0.0075
+}
