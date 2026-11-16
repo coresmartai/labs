@@ -29,6 +29,12 @@ labs/
   week-05/       citationrag (guided)       project-10-docurag (graded)
   week-06/       ragoptimizer (guided)      project-12-optimizerag (graded)
   week-07/       breakrag (guided)          project-14-ragbench (graded)
+  week-08/       specialisttuner, specialisttuner-vertex  project-16-domaintuner (graded)
+  week-09/       opsassist (guided)         researchagent (graded)
+  week-10/       triageflow (guided)        deskorchestrator (graded)
+  week-11/       cohortmcp, agentmesh       toolbridge (graded)
+  week-12/       guardianai (guided)        safeassist (graded)
+  week-13/       workbenchai (guided)       prcopilot (graded)
 ```
 
 Each guided folder follows the same shape: `app/` for the service, `tests/` for
@@ -80,9 +86,9 @@ If you rename this repository or move a file, the Colab links on the W00-LAB
 those links. Change the `REPO` / `NB_PATH` constant in the matching build script
 and re-run it, then re-upload the regenerated page.
 
-Every graded brief hard-codes its own `week-NN/project-NN-name/` copy paths, so
-renaming a project folder breaks that week's scaffold step. The org name this
-repository lives under is `coresmartai`.
+Every graded brief hard-codes its own `week-NN/<folder>/` copy paths, so keep
+these folder names exactly as they are. The org name this repository lives
+under is `coresmartai`.
 
 **Two cohorts read this repository at once.** Content under a week that a live
 cohort has not yet reached can be changed; content under a week they are
