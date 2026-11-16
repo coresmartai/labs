@@ -1,0 +1,4 @@
+# Keep every text file LF on checkout, whatever core.autocrlf says - so the folder (and any
+# zip built from it) never mixes line endings. Images stay binary.
+* text=auto eol=lf
+*.png binary

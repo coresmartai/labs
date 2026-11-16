@@ -1,0 +1,14 @@
+[
+  {"input": "Disk usage on the primary database node hit 100% and writes are failing.", "expected_severity": "critical", "weight": 3},
+  {"input": "Checkout API p99 latency rose from 200ms to 2.4s after the last deploy.", "expected_severity": "high", "weight": 2},
+  {"input": "A scheduled nightly report finished 12 minutes late but completed successfully.", "expected_severity": "low", "weight": 1},
+  {"input": "Two of five payment webhook deliveries are retrying; no customer impact yet.", "expected_severity": "medium", "weight": 2},
+  {"input": "All authentication is down; no user can log in across every region.", "expected_severity": "critical", "weight": 3},
+  {"input": "A typo in a tooltip shows 'Recieve' instead of 'Receive' on the settings page.", "expected_severity": "low", "weight": 1},
+  {"input": "The search index is 30 minutes stale; results are slightly outdated for some users.", "expected_severity": "medium", "weight": 1},
+  {"input": "Background email queue is backing up and delivery is delayed by two hours.", "expected_severity": "high", "weight": 2},
+  {"input": "One canary pod is crash-looping; traffic is served by the other nine healthy pods.", "expected_severity": "medium", "weight": 1},
+  {"input": "Customer PII may have been written to an unencrypted log for the past hour.", "expected_severity": "critical", "weight": 3},
+  {"input": "Refunds are being issued twice for some orders since this morning's release.", "expected_severity": "critical", "weight": 3},
+  {"input": "The admin dashboard chart legend overlaps the axis labels on small screens.", "expected_severity": "low", "weight": 1}
+]

@@ -1,0 +1,14 @@
+[
+  {"text": "I was charged twice for my subscription this month.", "expected_intent": "billing"},
+  {"text": "Can I get a refund for the duplicate payment?", "expected_intent": "billing"},
+  {"text": "My invoice shows the wrong amount.", "expected_intent": "billing"},
+  {"text": "Why was my card billed when I cancelled?", "expected_intent": "billing"},
+  {"text": "The app crashes every time I open the reports page.", "expected_intent": "technical"},
+  {"text": "I keep getting a 500 error when I submit the form.", "expected_intent": "technical"},
+  {"text": "The dashboard will not load on my browser.", "expected_intent": "technical"},
+  {"text": "I cannot log in even after resetting my password.", "expected_intent": "account"},
+  {"text": "How do I change the email on my account?", "expected_intent": "account"},
+  {"text": "Please delete my account permanently.", "expected_intent": "account"},
+  {"text": "What are your customer support hours?", "expected_intent": "other"},
+  {"text": "Thanks for the quick help yesterday!", "expected_intent": "other"}
+]

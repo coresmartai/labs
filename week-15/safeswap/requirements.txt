@@ -1,0 +1,21 @@
+# --- Always required (the app, the CI gate and the tests) ---
+fastapi==0.136.3
+uvicorn[standard]==0.49.0
+pydantic==2.13.4
+pydantic-settings==2.14.1
+markdown==3.7
+httpx==0.28.1
+pytest==8.3.3
+
+# --- The OpenAI SDK. Imported at module top in app/llm.py, so it is needed to import the
+#     app at all. /generate, /upgrade-check and eval_run.py all dial the provider; only
+#     pytest never does. To score an open-weight checkpoint you host yourself (vLLM / Ollama /
+#     TGI), export OPENAI_BASE_URL in the shell - the SDK reads the process environment, not
+#     .env - and every call, baseline and candidate alike, goes to that server ---
+openai==2.14.0
+
+# --- week15_notebook.ipynb only. It calls the API with httpx (above) and runs the `!curl`
+#     shell cells through IPython. Running its cells also needs a Jupyter kernel (ipykernel)
+#     in this environment: JupyterLab installs one, VS Code offers to on the first run, or
+#     `pip install ipykernel` ---
+ipython==8.37.0

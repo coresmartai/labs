@@ -1,0 +1,90 @@
+# ReliabilityKit CI - installed at .github/workflows/ (repo root == this folder).
+#
+# TWO jobs, and the difference between them is the whole lesson:
+#
+#   test          - make it a required check (branch protection) and a red `pytest -q`
+#                   blocks the merge.
+#   upgrade-gate  - NOT required. Runs on demand, and on pull requests that change the models,
+#                   the gate or the frozen set - not on push (the job comment says why). Add a
+#                   push trigger if you also want it on merge.
+name: reliability-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only token: the jobs check out and run code, they never write to the repo.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to a commit SHA, not a movable tag (the comment says which release).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.10"
+      - run: pip install -r requirements.txt
+      # No key, no network, no GPU - the tests use a stand-in model, so they check the wiring;
+      # scoring the models is the upgrade gate's job, below.
+      - name: Run the smoke + contract suite
+        run: pytest -q
+
+  # ── The upgrade gate ──────────────────────────────────────────────────────────
+  # READ THIS BEFORE YOU "FIX" THE RED X.
+  #
+  # `python eval_run.py` scores BOTH models live on the frozen set. When it exits 1, that is
+  # not a broken build - it is the result: the candidate scored worse than the baseline by
+  # more than the tolerance, VERDICT rollback-risk. The gate is telling you not to promote.
+  # Do not "make CI green" by relaxing the tolerance or editing the frozen set. Fix the
+  # candidate, or keep the baseline pinned. Exit 3 is different: it could not score at all
+  # (no key, or a model that did not resolve) - that is an ops problem, not a verdict.
+  #
+  # It needs the key: Settings -> Secrets and variables -> Actions -> New repository secret,
+  # named OPENAI_API_KEY. The `test` job above needs none.
+  #
+  # This job is deliberately NOT run on push to main: while a candidate is being evaluated
+  # and loses, main would sit permanently red and everyone would learn to ignore it. The
+  # `if:` below is what enforces that: it runs on demand and on the pull requests that could
+  # change its verdict, where a human is already looking, and never on a push.
+  upgrade-gate:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'push'
+    steps:
+      # fetch-depth: 0 so a pull request can be diffed against its base.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.10"
+      - run: pip install -r requirements.txt
+      # A pull request is gated only when it can change the verdict: the model ids or the gate
+      # (app/config.py, app/upgrade.py, app/llm.py, eval_run.py) or the frozen set. Any other PR
+      # skips it - no red check it did not earn, no paid calls. On demand it always runs.
+      - name: Does this change touch the models, the gate or the frozen set?
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          RUN=true
+          if [ -n "$BASE_SHA" ]; then
+            CHANGED=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- app/config.py \
+                      app/upgrade.py app/llm.py eval_run.py data/frozen_test_set.json)
+            if [ -z "$CHANGED" ]; then
+              RUN=false
+              echo "No model, gate or frozen-set change - the upgrade gate is skipped."
+            fi
+          fi
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+      # Exit code IS the verdict: 0 = promote/hold, 1 = rollback-risk, 3 = could not score.
+      - name: Frozen-test-set A/B (exit code is the gate)
+        if: steps.scope.outputs.run == 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python eval_run.py

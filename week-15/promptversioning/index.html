@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Applied GenAI & Agentic AI Engineering Course Week 15 - Prompt Versioning</title>
+  <style>
+    /* ══════════════════ base ══════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#0d1117; --surface:#161b22; --surface-2:#21262d; --surface-3:#2d333b;
+      --border:#30363d; --text:#e6edf3; --text-muted:#7d8590; --blue:#58a6ff;
+      --blue-dim:#1f3a5f; --green:#3fb950; --green-dim:#1a3a28; --red:#f85149;
+      --red-dim:#3d1a1a; --orange:#d29922; --radius:8px;
+      --mono:'Fira Code','Cascadia Code','Consolas',monospace;
+    }
+    html, body { height: 100%; }
+    body { background:var(--bg); color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+      font-size:14px; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+    header { display:flex; align-items:center; justify-content:space-between;
+      padding:0 20px; height:52px; background:var(--surface);
+      border-bottom:1px solid var(--border); flex-shrink:0; }
+    .header-title { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; color:var(--text); }
+    .header-title .logo { width:28px; height:28px; background:linear-gradient(135deg,#1a56db,#7e3af2);
+      border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+    .week-badge { background:var(--blue-dim); color:var(--blue); font-size:11px; font-weight:600;
+      padding:2px 8px; border-radius:20px; border:1px solid #1f4080; }
+    .header-sub { color:var(--text-muted); font-weight:500; }
+    .header-actions { display:flex; align-items:center; gap:8px; }
+    button { cursor:pointer; border:none; border-radius:var(--radius); font-size:13px; font-weight:500;
+      transition:opacity 0.15s, transform 0.1s; display:inline-flex; align-items:center; gap:6px; }
+    button:active { transform:scale(0.97); }
+    button:disabled { opacity:0.45; cursor:not-allowed; transform:none; }
+    .btn-ghost { background:transparent; color:var(--text-muted); border:1px solid var(--border); padding:6px 12px; }
+    .btn-ghost:hover:not(:disabled) { background:var(--surface-2); color:var(--text); }
+    .btn-primary { background:#1a56db; color:#fff; padding:8px 16px; }
+    .btn-primary:hover:not(:disabled) { background:#1d4ed8; }
+    .btn-secondary { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:8px 16px; }
+    .btn-secondary:hover:not(:disabled) { background:var(--surface-3); }
+    .btn-demo { background:transparent; color:var(--blue); border:1px solid var(--blue-dim); padding:5px 12px; font-size:12px; }
+    .btn-demo:hover:not(:disabled) { background:var(--blue-dim); }
+    #health-chip { display:flex; align-items:center; gap:6px; background:var(--surface-2);
+      border:1px solid var(--border); border-radius:20px; padding:5px 12px; font-size:12px;
+      font-weight:500; cursor:pointer; color:var(--text-muted); }
+    #health-chip:hover { background:var(--surface-3); }
+    #health-chip.online { color:var(--green); border-color:#1a4a2e; }
+    #health-chip.offline { color:var(--red); border-color:#4a1a1a; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--text-muted); flex-shrink:0; }
+    .online .dot { background:var(--green); box-shadow:0 0 6px #3fb95088; animation:pulse 2s infinite; }
+    .offline .dot { background:var(--red); }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+    main { display:grid; grid-template-columns:380px 1fr; flex:1; overflow:hidden; }
+    .left-panel { display:flex; flex-direction:column; border-right:1px solid var(--border); overflow-y:auto; }
+    .panel-section { padding:16px; border-bottom:1px solid var(--border); }
+    .panel-section:last-child { border-bottom:none; }
+    label { display:block; font-size:12px; font-weight:600; text-transform:uppercase;
+      letter-spacing:0.05em; color:var(--text-muted); margin-bottom:8px; }
+    textarea, input[type="text"], select { width:100%; background:var(--surface-2);
+      border:1px solid var(--border); border-radius:var(--radius); color:var(--text);
+      font-size:13px; font-family:inherit; outline:none; transition:border-color 0.15s; }
+    textarea { resize:none; }
+    textarea:focus, input:focus, select:focus { border-color:var(--blue); box-shadow:0 0 0 3px #1a56db22; }
+    #notes { flex:1; min-height:110px; padding:10px 12px; line-height:1.6; }
+    select { padding:8px 12px; height:38px; cursor:pointer; }
+    select option { background:var(--surface-2); }
+    .input-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .action-btns { display:flex; flex-direction:column; gap:8px; padding:16px; }
+    .action-btns button { width:100%; justify-content:center; }
+    .right-panel { display:flex; flex-direction:column; overflow:hidden; }
+    .pane { display:flex; flex-direction:column; overflow:hidden; }
+    .pane-output { flex:1; border-bottom:1px solid var(--border); }
+    .pane-logs { height:200px; flex-shrink:0; }
+    .pane-header { display:flex; align-items:center; justify-content:space-between; padding:8px 16px;
+      background:var(--surface); border-bottom:1px solid var(--border); font-size:12px; font-weight:600;
+      text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); flex-shrink:0; }
+    .pane-body { flex:1; overflow-y:auto; padding:16px; font-family:var(--mono); font-size:13px; line-height:1.6; }
+    .pane-body::-webkit-scrollbar { width:6px; }
+    .pane-body::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+    .placeholder-msg { color:var(--text-muted); font-family:inherit; font-size:13px; font-style:italic; }
+    .j-k{color:#79c0ff;} .j-s{color:#a5d6ff;} .j-n{color:#ffa657;} .j-b{color:#7ee787;} .j-null{color:var(--text-muted);}
+    .log-entry { display:flex; gap:10px; padding:2px 0; font-size:12px; line-height:1.5; }
+    .log-ts { color:var(--text-muted); flex-shrink:0; }
+    .log-level { font-weight:700; flex-shrink:0; width:50px; }
+    .log-msg { color:var(--text); word-break:break-word; }
+    .log-info .log-level{color:var(--blue);} .log-success .log-level{color:var(--green);}
+    .log-warn .log-level{color:var(--orange);} .log-error .log-level{color:var(--red);}
+    .spinner { display:none; width:14px; height:14px; border:2px solid var(--border);
+      border-top-color:var(--blue); border-radius:50%; animation:spin 0.6s linear infinite; flex-shrink:0; }
+    .spinner.active { display:inline-block; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .error-box { background:var(--red-dim); border:1px solid #6b2020; border-radius:var(--radius);
+      padding:12px; color:var(--red); font-family:var(--mono); font-size:12px; white-space:pre-wrap; }
+
+    /* ══════════════════ page-specific ══════════════════ */
+    .card { background:var(--surface-2); border:1px solid var(--border); border-left-width:4px;
+      border-radius:var(--radius); padding:12px 14px; margin-bottom:10px; font-family:inherit; }
+    .card.pass { border-left-color:var(--green); }
+    .card.fail { border-left-color:var(--red); }
+    .card.info { border-left-color:var(--blue); }
+    .card-title { font-size:14px; font-weight:700; color:var(--text); display:flex; gap:8px; align-items:center; }
+    .badge { font-size:10px; font-weight:700; padding:2px 7px; border-radius:20px; background:var(--blue-dim); color:var(--blue); }
+    .badge.green { background:var(--green-dim); color:var(--green); }
+    .badge.red { background:var(--red-dim); color:var(--red); }
+    .card-row { font-size:12px; color:var(--text-muted); margin-top:6px; line-height:1.5; }
+    .card-row b { color:var(--text); }
+    .case-line { font-family:var(--mono); font-size:11px; padding:2px 0; }
+    .case-ok { color:var(--green); } .case-bad { color:var(--red); }
+
+    /* side-by-side version comparison */
+    .cmp-wrap { overflow-x:auto; }
+    table.cmp { border-collapse:collapse; width:100%; table-layout:fixed; font-size:11px; font-family:var(--mono); }
+    table.cmp th, table.cmp td { border:1px solid var(--border); padding:5px 7px;
+      text-align:left; vertical-align:top; }
+    table.cmp th { background:var(--surface); color:var(--text-muted); font-weight:600;
+      position:sticky; top:0; text-transform:uppercase; letter-spacing:0.04em; font-size:10px; }
+    table.cmp th.win { color:var(--green); }
+    table.cmp th .tot { font-weight:400; white-space:nowrap; }
+    table.cmp td { overflow-wrap:anywhere; }
+    table.cmp td.msg { color:var(--text-muted); font-family:inherit; }
+    table.cmp td.exp { color:var(--blue); white-space:nowrap; }
+    table.cmp td.ok { background:var(--green-dim); color:var(--green); }
+    table.cmp td.bad { background:var(--red-dim); color:var(--red); }
+    table.cmp tr.totals td { background:var(--surface); font-weight:700; font-size:12px; }
+    .cmp-legend { font-size:11px; color:var(--text-muted); margin:10px 0 6px; line-height:1.6; }
+    .cmp-legend b { color:var(--text); }
+    /* end page-specific */
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <div class="logo">🤖</div>
+    Applied GenAI & Agentic AI Engineering Course
+    <span class="week-badge">Week 15</span>
+    <span class="header-sub">- Prompt Versioning CI</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="window.open('/readme','_blank')">📖 README</button>
+    <div id="health-chip" onclick="checkHealth()" title="Click to re-check">
+      <span class="dot"></span>
+      <span id="health-text">Checking…</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="left-panel">
+    <div class="panel-section" style="display:flex; flex-direction:column;">
+      <div class="input-row">
+        <label style="margin:0">Support Message</label>
+        <button class="btn-demo" onclick="fillDemo()">↺ Fill Demo</button>
+      </div>
+      <textarea id="notes" placeholder="Paste a customer message to classify…"></textarea>
+    </div>
+
+    <div class="panel-section">
+      <label for="version">Prompt Version</label>
+      <!-- Populated from /prompts + /health at load: the UI must never hardcode which
+           version is active, or it will confidently mislabel the wrong one. -->
+      <select id="version">
+        <option value="">active (loading…)</option>
+      </select>
+    </div>
+
+    <div class="action-btns">
+      <button class="btn-primary" id="btn-classify" onclick="doClassify()">
+        <span id="spin-c" class="spinner"></span> 🏷️ &nbsp;Classify
+      </button>
+      <button class="btn-secondary" id="btn-reg" onclick="doRegression()">
+        <span id="spin-r" class="spinner"></span> ✅ &nbsp;Run Regression Gate
+      </button>
+      <button class="btn-secondary" id="btn-compare" onclick="doCompare()">
+        <span id="spin-x" class="spinner"></span> ⇄ &nbsp;Compare All Versions
+      </button>
+      <button class="btn-ghost" id="btn-prompts" onclick="doPrompts()">
+        📜 &nbsp;View Prompt Registry
+      </button>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="pane pane-output">
+      <div class="pane-header">
+        Output
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="output-tag" style="font-size:11px;color:var(--text-muted)"></span>
+          <button class="btn-ghost" style="padding:3px 10px;font-size:11px;display:none" id="btn-format" onclick="toggleFormat()">{ } Format</button>
+          <button class="btn-ghost" style="padding:3px 10px;font-size:11px" onclick="clearOutput()">✕ Clear</button>
+        </div>
+      </div>
+      <div class="pane-body" id="output-body">
+        <span class="placeholder-msg">Response will appear here…</span>
+      </div>
+    </div>
+    <div class="pane pane-logs">
+      <div class="pane-header">
+        Logs
+        <button class="btn-ghost" style="padding:3px 10px;font-size:11px" onclick="clearLogs()">✕ Clear</button>
+      </div>
+      <div class="pane-body" id="logs-body">
+        <span class="placeholder-msg">Request logs will appear here…</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const API = 'http://localhost:8000';
+  let _rawOutputText = '';
+  let _isFormatted = false;
+  function _fmtDetail(detail, fallback) {
+    if (!detail) return fallback || 'Unknown error';
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) return detail.map(d => d.msg || JSON.stringify(d)).join(' | ');
+    return JSON.stringify(detail);
+  }
+  function _showFormatBtn(show) {
+    document.getElementById('btn-format').style.display = show ? '' : 'none';
+    _isFormatted = false; document.getElementById('btn-format').textContent = '{ } Format';
+  }
+  function toggleFormat() {
+    const body = document.getElementById('output-body'); const btn = document.getElementById('btn-format');
+    if (!_isFormatted) {
+      try { body.innerHTML = `<pre>${highlightJSON(JSON.parse(_rawOutputText.trim()))}</pre>`;
+        _isFormatted = true; btn.textContent = '≡ Raw'; }
+      catch { addLog('warn','Could not parse output as JSON.'); }
+    } else { body.textContent = _rawOutputText; _isFormatted = false; btn.textContent = '{ } Format'; }
+  }
+  function clearOutput() {
+    document.getElementById('output-body').innerHTML = '<span class="placeholder-msg">Response will appear here…</span>';
+    document.getElementById('output-tag').textContent = ''; _rawOutputText = ''; _showFormatBtn(false);
+  }
+  function clearLogs() {
+    document.getElementById('logs-body').innerHTML = '<span class="placeholder-msg">Request logs will appear here…</span>';
+  }
+  function addLog(level, msg) {
+    const body = document.getElementById('logs-body'); const ph = body.querySelector('.placeholder-msg'); if (ph) ph.remove();
+    const now = new Date().toLocaleTimeString('en-GB', {hour12:false});
+    const div = document.createElement('div'); div.className = `log-entry log-${level}`;
+    div.innerHTML = `<span class="log-ts">${now}</span><span class="log-level">${level.toUpperCase()}</span><span class="log-msg">${escHtml(msg)}</span>`;
+    body.appendChild(div); body.scrollTop = body.scrollHeight;
+  }
+  function highlightJSON(obj) {
+    const str = JSON.stringify(obj, null, 2);
+    return escHtml(str).replace(
+      /(&quot;(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\&])*&quot;(?:\s*:)?|\b(?:true|false)\b|\bnull\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      match => { let c='n'; if (match.startsWith('&quot;')) c = match.endsWith(':')?'k':'s';
+        else if (match==='true'||match==='false') c='b'; else if (match==='null') c='null';
+        return `<span class="j-${c}">${match}</span>`; });
+  }
+  // Scores print the way Python prints them (1.0, 0.583), so the UI, notebook and CLI agree.
+  function fmtScore(x) { return Number.isInteger(x) ? x.toFixed(1) : String(x); }
+  // Shorten at a word boundary if there is one in the back half; a single long word is cut.
+  function clip(s, n) {
+    if (s.length <= n) return s;
+    const cut = s.slice(0, n), sp = cut.lastIndexOf(' ');
+    return (sp > n / 2 ? cut.slice(0, sp) : cut) + '…';
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function setLoading(active) {
+    document.querySelectorAll('.action-btns button').forEach(b => b.disabled = active);
+    document.querySelectorAll('.spinner').forEach(s => s.classList.toggle('active', active));
+  }
+
+  /* ══════════════════ page-specific ══════════════════ */
+  const DEMO_NOTES = 'I was charged twice for my subscription this month and I want a refund.';
+  function fillDemo() {
+    document.getElementById('notes').value = DEMO_NOTES; addLog('info','Demo message loaded.');
+  }
+  function _version() { return document.getElementById('version').value; }
+
+  // Optional one-line hints, keyed by tag. The dropdown itself comes from /prompts, so a
+  // v4 added to prompts/ still appears with no UI edit - it just has no hint until you add one.
+  const VERSION_HINT = {
+    'classify@v1': 'vague - no labels named',
+    'classify@v2': 'labels drift from the contract',
+    'classify@v3': 'exact labels, one word',
+  };
+
+  async function loadVersions(activeTag) {
+    const sel = document.getElementById('version');
+    try {
+      const rows = await (await fetch(`${API}/prompts`)).json();
+      const active = activeTag || (rows.find(p => p.active) || {}).tag || '';
+      sel.innerHTML = `<option value="">active (${active || 'unknown'})</option>` +
+        rows.map(p => {
+          const hint = VERSION_HINT[p.tag] ? ` (${VERSION_HINT[p.tag]})` : '';
+          return `<option value="${escHtml(p.tag)}">${escHtml(p.tag)}${escHtml(hint)}</option>`;
+        }).join('');
+      return rows;
+    } catch (e) {
+      sel.innerHTML = '<option value="">active (server offline)</option>';
+      return [];
+    }
+  }
+
+  async function checkHealth() {
+    const chip = document.getElementById('health-chip'); const txt = document.getElementById('health-text');
+    chip.className = ''; txt.textContent = 'Checking…';
+    try {
+      const r = await fetch(`${API}/health`); const data = await r.json();
+      chip.className = 'online';
+      txt.textContent = `Online · ${data.model} · ${data.prompt_version}`;
+      addLog('success', `Health OK - model ${data.model} | prompt ${data.prompt_version} (sha ${data.prompt_sha})`);
+      await loadVersions(data.prompt_version);
+    } catch (e) {
+      chip.className = 'offline'; txt.textContent = 'Offline';
+      addLog('error', `Health check failed - is the server running? (${e.message})`);
+      await loadVersions(null);
+    }
+  }
+
+  async function doClassify() {
+    const text = document.getElementById('notes').value.trim();
+    if (!text) {                       // the server refuses a blank message too (422)
+      document.getElementById('output-body').innerHTML =
+        '<div class="error-box">Type a support message first - a blank message is never sent to the model.</div>';
+      addLog('warn','Message is empty.'); return;
+    }
+    clearOutput(); setLoading(true);
+    document.getElementById('output-tag').textContent = '/classify';
+    const v = _version(); addLog('info', `POST /classify (version=${v || 'active'})`);
+    try {
+      const body = { text }; if (v) body.version = v;
+      const r = await fetch(`${API}/classify`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(data.detail, r.statusText));
+      document.getElementById('output-body').innerHTML =
+        `<div class="card info">
+           <div class="card-title">Intent: ${escHtml(data.intent.toUpperCase())} <span class="badge">${escHtml(data.prompt_version)}</span></div>
+           <div class="card-row"><b>model:</b> ${escHtml(data.model)}</div>
+           <div class="card-row"><b>prompt sha:</b> ${escHtml(data.prompt_sha)}</div>
+         </div>`;
+      _rawOutputText = JSON.stringify(data, null, 2); _showFormatBtn(true);
+      addLog('success', `intent=${data.intent} via ${data.prompt_version}`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  async function doRegression() {
+    clearOutput(); setLoading(true);
+    document.getElementById('output-tag').textContent = '/regression-check';
+    const v = _version(); addLog('info', `POST /regression-check (version=${v || 'active'}) - scoring against golden set`);
+    try {
+      const body = {}; if (v) body.version = v;   // the gate takes a version, nothing else
+      const r = await fetch(`${API}/regression-check`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(data.detail, r.statusText));
+      const cls = data.gate_passed ? 'pass' : 'fail';
+      const badge = data.gate_passed ? 'green' : 'red';
+      const cases = data.results.map(c =>
+        `<div class="case-line ${c.correct ? 'case-ok' : 'case-bad'}">${c.correct ? '✓' : '✗'} ${escHtml(c.expected)} → ${escHtml(c.predicted)} &nbsp; ${escHtml(clip(c.text, 46))}</div>`).join('');
+      document.getElementById('output-body').innerHTML =
+        `<div class="card ${cls}">
+           <div class="card-title">Regression gate <span class="badge ${badge}">${data.gate_passed ? 'PASS' : 'FAIL'}</span></div>
+           <div class="card-row"><b>version:</b> ${escHtml(data.prompt_version)} (sha ${escHtml(data.prompt_sha)})</div>
+           <div class="card-row"><b>score:</b> ${data.passed}/${data.total} = ${fmtScore(data.score)} (threshold ${data.threshold})</div>
+           <div class="card-row"><b>golden set hash:</b> ${escHtml(data.golden_set_hash)}</div>
+         </div>${cases}`;
+      _rawOutputText = JSON.stringify(data, null, 2); _showFormatBtn(true);
+      addLog(data.gate_passed ? 'success' : 'warn', `Gate ${data.gate_passed ? 'PASS' : 'FAIL'} - ${fmtScore(data.score)} vs ${data.threshold}`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  // Run the gate for EVERY version and lay the per-case answers out side by side.
+  // The aggregate score says v1 and v2 failed; only this table says WHY - the model
+  // understood every message, and answered with the wrong WORD. That is the lesson.
+  async function doCompare() {
+    clearOutput(); setLoading(true);
+    document.getElementById('output-tag').textContent = '/regression-check × all versions';
+    addLog('info', 'Scoring every prompt version against the frozen golden set…');
+    try {
+      const rows = await (await fetch(`${API}/prompts`)).json();
+      const tags = rows.map(p => p.tag);
+      const reports = [];
+      for (const tag of tags) {                       // sequential: keeps the log readable
+        const r = await fetch(`${API}/regression-check`, {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ version: tag })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(_fmtDetail(data.detail, r.statusText));
+        reports.push(data);
+        addLog(data.gate_passed ? 'success' : 'warn',
+               `${tag}: ${data.passed}/${data.total} = ${fmtScore(data.score)} ${data.gate_passed ? 'PASS' : 'FAIL'}`);
+      }
+
+      const best = Math.max(...reports.map(r => r.score));
+      const head = reports.map(r =>
+        `<th class="${r.score === best ? 'win' : ''}">${escHtml(r.prompt_version)}<br>` +
+        `<span class="tot">${r.passed}/${r.total} · ${r.gate_passed ? 'PASS' : 'FAIL'}</span></th>`
+      ).join('');
+
+      const n = reports[0].results.length;
+      let body = '';
+      for (let i = 0; i < n; i++) {
+        const cells = reports.map(r => {
+          const c = r.results[i];
+          return `<td class="${c.correct ? 'ok' : 'bad'}" title="${escHtml(c.predicted)}">` +
+                 `${c.correct ? '✓ ' : '✗ '}${escHtml(clip(c.predicted, 60))}</td>`;
+        }).join('');
+        body += `<tr><td class="msg">${escHtml(reports[0].results[i].text)}</td>` +
+                `<td class="exp">${escHtml(reports[0].results[i].expected)}</td>${cells}</tr>`;
+      }
+      const totals = reports.map(r =>
+        `<td class="${r.gate_passed ? 'ok' : 'bad'}">${fmtScore(r.score)}</td>`).join('');
+
+      document.getElementById('output-body').innerHTML =
+        `<div class="cmp-legend">
+           Every version answered every golden case. Read across a row: the model understood
+           the message under all three prompts - what changes is the <b>word</b> it answers with,
+           and that word is what the caller has to parse. Golden set hash
+           <b>${escHtml(reports[0].golden_set_hash)}</b>, threshold <b>${reports[0].threshold}</b>.
+         </div>
+         <div class="cmp-wrap"><table class="cmp">
+           <colgroup><col style="width:24%"><col style="width:10%">${reports.map(() => `<col style="width:${(66 / reports.length).toFixed(2)}%">`).join('')}</colgroup>
+           <thead><tr><th>Golden case</th><th>Expected</th>${head}</tr></thead>
+           <tbody>${body}<tr class="totals"><td>score</td><td>—</td>${totals}</tr></tbody>
+         </table></div>`;
+      _rawOutputText = JSON.stringify(reports, null, 2); _showFormatBtn(true);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  async function doPrompts() {
+    clearOutput(); setLoading(true);
+    document.getElementById('output-tag').textContent = '/prompts';
+    addLog('info','GET /prompts - versioned registry');
+    try {
+      const r = await fetch(`${API}/prompts`); const data = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(data.detail, r.statusText));
+      document.getElementById('output-body').innerHTML = `<pre>${highlightJSON(data)}</pre>`;
+      _rawOutputText = JSON.stringify(data, null, 2); _showFormatBtn(true);
+      const active = data.find(p => p.active);
+      addLog('success', `Registry: ${data.length} versions, active = ${active ? active.tag : 'none'}`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  /* ══════════════════ CORE: Init ══════════════════ */
+  checkHealth();
+</script>
+</body>
+</html>

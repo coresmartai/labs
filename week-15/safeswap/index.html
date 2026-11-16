@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Applied GenAI & Agentic AI Engineering Course Week 15 - ReliabilityKit</title>
+  <style>
+    /* ══════════════════════════════════════════════════════════════
+       base styles
+       ══════════════════════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#0d1117; --surface:#161b22; --surface-2:#21262d; --surface-3:#2d333b;
+      --border:#30363d; --text:#e6edf3; --text-muted:#7d8590; --blue:#58a6ff;
+      --blue-dim:#1f3a5f; --green:#3fb950; --green-dim:#1a3a28; --red:#f85149;
+      --red-dim:#3d1a1a; --orange:#d29922; --radius:8px;
+      --mono:'Fira Code','Cascadia Code','Consolas',monospace;
+    }
+    html, body { height: 100%; }
+    body { background:var(--bg); color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+      font-size:14px; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+    header { display:flex; align-items:center; justify-content:space-between;
+      padding:0 20px; height:52px; background:var(--surface);
+      border-bottom:1px solid var(--border); flex-shrink:0; }
+    .header-title { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; color:var(--text); }
+    .header-title .logo { width:28px; height:28px; background:linear-gradient(135deg,#1a56db,#7e3af2);
+      border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+    .week-badge { background:var(--blue-dim); color:var(--blue); font-size:11px; font-weight:600;
+      padding:2px 8px; border-radius:20px; border:1px solid #1f4080; }
+    .header-sub { color:var(--text-muted); font-weight:500; }
+    .header-actions { display:flex; align-items:center; gap:8px; }
+    button { cursor:pointer; border:none; border-radius:var(--radius); font-size:13px; font-weight:500;
+      transition:opacity 0.15s, transform 0.1s; display:inline-flex; align-items:center; gap:6px; }
+    button:active { transform:scale(0.97); }
+    button:disabled { opacity:0.45; cursor:not-allowed; transform:none; }
+    .btn-ghost { background:transparent; color:var(--text-muted); border:1px solid var(--border); padding:6px 12px; }
+    .btn-ghost:hover:not(:disabled) { background:var(--surface-2); color:var(--text); }
+    .btn-primary { background:#1a56db; color:#fff; padding:8px 16px; }
+    .btn-primary:hover:not(:disabled) { background:#1d4ed8; }
+    .btn-secondary { background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:8px 16px; }
+    .btn-secondary:hover:not(:disabled) { background:var(--surface-3); }
+    .btn-demo { background:transparent; color:var(--blue); border:1px solid var(--blue-dim); padding:5px 12px; font-size:12px; }
+    .btn-demo:hover:not(:disabled) { background:var(--blue-dim); }
+    #health-chip { display:flex; align-items:center; gap:6px; background:var(--surface-2);
+      border:1px solid var(--border); border-radius:20px; padding:5px 12px; font-size:12px;
+      font-weight:500; cursor:pointer; color:var(--text-muted); }
+    #health-chip:hover { background:var(--surface-3); }
+    #health-chip.online { color:var(--green); border-color:#1a4a2e; }
+    #health-chip.offline { color:var(--red); border-color:#4a1a1a; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--text-muted); flex-shrink:0; }
+    .online .dot { background:var(--green); box-shadow:0 0 6px #3fb95088; animation:pulse 2s infinite; }
+    .offline .dot { background:var(--red); }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+    main { display:grid; grid-template-columns:380px 1fr; flex:1; overflow:hidden; }
+    .left-panel { display:flex; flex-direction:column; border-right:1px solid var(--border); overflow-y:auto; }
+    .panel-section { padding:16px; border-bottom:1px solid var(--border); }
+    .panel-section:last-child { border-bottom:none; }
+    label { display:block; font-size:12px; font-weight:600; text-transform:uppercase;
+      letter-spacing:0.05em; color:var(--text-muted); margin-bottom:8px; }
+    textarea, input[type="text"], input[type="number"], select { width:100%; background:var(--surface-2);
+      border:1px solid var(--border); border-radius:var(--radius); color:var(--text);
+      font-size:13px; font-family:inherit; outline:none; transition:border-color 0.15s; }
+    textarea { resize:none; }
+    textarea:focus, input:focus, select:focus { border-color:var(--blue); box-shadow:0 0 0 3px #1a56db22; }
+    #notes { flex:1; min-height:90px; padding:10px 12px; line-height:1.6; }
+    input[type="text"], input[type="number"] { padding:8px 12px; height:38px; }
+    .input-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .action-btns { display:flex; flex-direction:column; gap:8px; padding:16px; }
+    .action-btns button { width:100%; justify-content:center; }
+    .right-panel { display:flex; flex-direction:column; overflow:hidden; }
+    .pane { display:flex; flex-direction:column; overflow:hidden; }
+    .pane-output { flex:1; border-bottom:1px solid var(--border); }
+    .pane-logs { height:200px; flex-shrink:0; }
+    .pane-header { display:flex; align-items:center; justify-content:space-between; padding:8px 16px;
+      background:var(--surface); border-bottom:1px solid var(--border); font-size:12px; font-weight:600;
+      text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted); flex-shrink:0; }
+    .pane-body { flex:1; overflow-y:auto; padding:16px; font-family:var(--mono); font-size:13px; line-height:1.6; }
+    .pane-body::-webkit-scrollbar { width:6px; }
+    .pane-body::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+    .placeholder-msg { color:var(--text-muted); font-family:inherit; font-size:13px; font-style:italic; }
+    .j-k{color:#79c0ff;} .j-s{color:#a5d6ff;} .j-n{color:#ffa657;} .j-b{color:#7ee787;} .j-null{color:var(--text-muted);}
+    .log-entry { display:flex; gap:10px; padding:2px 0; font-size:12px; line-height:1.5; }
+    .log-ts { color:var(--text-muted); flex-shrink:0; }
+    .log-level { font-weight:700; flex-shrink:0; width:50px; }
+    .log-msg { color:var(--text); word-break:break-word; }
+    .log-info .log-level{color:var(--blue);} .log-success .log-level{color:var(--green);}
+    .log-warn .log-level{color:var(--orange);} .log-error .log-level{color:var(--red);}
+    .spinner { display:none; width:14px; height:14px; border:2px solid var(--border);
+      border-top-color:var(--blue); border-radius:50%; animation:spin 0.6s linear infinite; flex-shrink:0; }
+    .spinner.active { display:inline-block; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .error-box { background:var(--red-dim); border:1px solid #6b2020; border-radius:var(--radius);
+      padding:12px; color:var(--red); font-family:var(--mono); font-size:12px; white-space:pre-wrap; }
+
+    /* ══════════════════════════════════════════════════════════════
+       page-specific
+       ══════════════════════════════════════════════════════════════ */
+    .signal-grid { display:flex; flex-direction:column; gap:7px; }
+    .signal-row { display:flex; align-items:center; justify-content:space-between; gap:8px;
+      font-size:12px; color:var(--text); text-transform:none; letter-spacing:0; font-weight:500; }
+    .signal-row input[type="checkbox"] { width:16px; height:16px; accent-color:var(--blue); cursor:pointer; }
+    .signal-row .num { width:84px; height:30px; }
+    .signal-row label { margin:0; text-transform:none; letter-spacing:0; font-weight:500; color:var(--text); font-size:12px; }
+    .toggle-row { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--text-muted); }
+    .toggle-row input { width:15px; height:15px; accent-color:var(--orange); }
+    .card { background:var(--surface-2); border:1px solid var(--border); border-left-width:4px;
+      border-radius:var(--radius); padding:12px 14px; margin-bottom:10px; font-family:inherit; }
+    .card.retrieval_gap { border-left-color:#06B6D4; }
+    .card.prompt_ambiguity { border-left-color:#4F46E5; }
+    .card.model_mismatch { border-left-color:#F59E0B; }
+    .card.parsing_failure { border-left-color:#EC4899; }
+    .card-title { font-size:14px; font-weight:700; color:var(--text); display:flex; gap:8px; align-items:center; }
+    .badge { font-size:10px; font-weight:700; padding:2px 7px; border-radius:20px; background:var(--blue-dim); color:var(--blue); }
+    .badge.green { background:var(--green-dim); color:var(--green); }
+    .badge.orange { background:#3a2d0a; color:var(--orange); }
+    .badge.red { background:var(--red-dim); color:var(--red); }
+    .card-row { font-size:12px; color:var(--text-muted); margin-top:6px; line-height:1.5; }
+    .card-row b { color:var(--text); }
+
+    /* side-by-side model comparison on the frozen set */
+    .cmp-wrap { overflow-x:auto; margin-top:4px; }
+    table.cmp { border-collapse:collapse; width:100%; font-size:11px; font-family:var(--mono); }
+    table.cmp th, table.cmp td { border:1px solid var(--border); padding:5px 7px;
+      text-align:left; vertical-align:top; }
+    table.cmp th { background:var(--surface); color:var(--text-muted); font-weight:600;
+      text-transform:uppercase; letter-spacing:0.04em; font-size:10px; }
+    table.cmp td.msg { color:var(--text-muted); font-family:inherit; max-width:330px; }
+    table.cmp td.exp { color:var(--blue); white-space:nowrap; }
+    table.cmp td.ok { background:var(--green-dim); color:var(--green); white-space:nowrap; }
+    table.cmp td.bad { background:var(--red-dim); color:var(--red); white-space:nowrap; }
+    table.cmp tr.regressed td.msg { color:var(--text); }
+    .regress-tag { background:var(--red); color:#fff; font-size:9px; font-weight:700;
+      padding:2px 6px; border-radius:10px; letter-spacing:0.04em; white-space:nowrap; }
+    .verdict-cell { border-left:none !important; }
+    .cmp-legend { font-size:11px; color:var(--text-muted); margin:10px 0 6px; line-height:1.6; }
+    .cmp-legend b { color:var(--text); }
+    /* end page-specific */
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <div class="logo">🤖</div>
+    Applied GenAI & Agentic AI Engineering Course
+    <span class="week-badge">Week 15</span>
+    <span class="header-sub">- ReliabilityKit</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="window.open('/readme','_blank')">📖 README</button>
+    <div id="health-chip" onclick="checkHealth()" title="Click to re-check">
+      <span class="dot"></span>
+      <span id="health-text">Checking…</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="left-panel">
+
+    <!-- Primary input -->
+    <div class="panel-section" style="display:flex; flex-direction:column;">
+      <div class="input-row">
+        <label style="margin:0">Incident Text</label>
+        <button class="btn-demo" onclick="fillDemo()">↺ Fill Demo</button>
+      </div>
+      <textarea id="notes" placeholder="Paste the incident / model output under investigation…"></textarea>
+    </div>
+
+    <!-- hallucination-debugger signals -->
+    <div class="panel-section">
+      <label>Debugger Signals (for /diagnose)</label>
+      <div class="signal-grid">
+        <div class="signal-row"><label for="sig-parsed">Output parsed to schema</label>
+          <input type="checkbox" id="sig-parsed"></div>
+        <div class="signal-row"><label for="sig-supported">Claim supported by context</label>
+          <input type="checkbox" id="sig-supported"></div>
+        <div class="signal-row"><label for="sig-specific">Instruction is specific</label>
+          <input type="checkbox" id="sig-specific"></div>
+        <div class="signal-row"><label for="sig-stronger">Stronger model gets it right</label>
+          <input type="checkbox" id="sig-stronger"></div>
+        <div class="signal-row"><label for="sig-hits">Retrieval hits</label>
+          <input type="number" class="num" id="sig-hits" value="0" min="0"></div>
+        <div class="signal-row"><label for="sig-top">Top similarity score</label>
+          <input type="number" class="num" id="sig-top" value="0.2" min="0" max="1" step="0.05"></div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" id="force-fallback">
+        <label for="force-fallback" style="margin:0; text-transform:none; letter-spacing:0;">Force parse fallback (for /generate demo)</label>
+      </div>
+    </div>
+
+    <div class="action-btns">
+      <button class="btn-primary" id="btn-diagnose" onclick="doDiagnose()">
+        <span id="spin-d" class="spinner"></span> 🩺 &nbsp;Diagnose Root Cause
+      </button>
+      <button class="btn-secondary" id="btn-generate" onclick="doGenerate()">
+        <span id="spin-g" class="spinner"></span> 🔒 &nbsp;Generate (enforced)
+      </button>
+      <button class="btn-secondary" id="btn-upgrade" onclick="doUpgrade()">
+        <span id="spin-u" class="spinner"></span> 🔁 &nbsp;Run Model-Upgrade A/B
+      </button>
+      <button class="btn-ghost" id="btn-prompts" onclick="doPrompts()">
+        📜 &nbsp;View Prompt Registry
+      </button>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="pane pane-output">
+      <div class="pane-header">
+        Output
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="output-tag" style="font-size:11px;color:var(--text-muted)"></span>
+          <button class="btn-ghost" style="padding:3px 10px;font-size:11px;display:none" id="btn-format" onclick="toggleFormat()">{ } Format</button>
+          <button class="btn-ghost" style="padding:3px 10px;font-size:11px" onclick="clearOutput()">✕ Clear</button>
+        </div>
+      </div>
+      <div class="pane-body" id="output-body">
+        <span class="placeholder-msg">Response will appear here…</span>
+      </div>
+    </div>
+    <div class="pane pane-logs">
+      <div class="pane-header">
+        Logs
+        <button class="btn-ghost" style="padding:3px 10px;font-size:11px" onclick="clearLogs()">✕ Clear</button>
+      </div>
+      <div class="pane-body" id="logs-body">
+        <span class="placeholder-msg">Request logs will appear here…</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  /* ══════════════════ base ══════════════════ */
+  // Where the API lives. Matches the default port of `uvicorn app.main:app --reload`,
+  // so this page works as soon as the server is up. Serving the UI from a different
+  // host or port is the one line you change.
+  const API = 'http://localhost:8000';
+  let _rawOutputText = '';
+  let _isFormatted = false;
+
+  function _fmtDetail(detail, fallback) {
+    if (!detail) return fallback || 'Unknown error';
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) return detail.map(d => d.msg || JSON.stringify(d)).join(' | ');
+    return JSON.stringify(detail);
+  }
+  function _showFormatBtn(show) {
+    document.getElementById('btn-format').style.display = show ? '' : 'none';
+    _isFormatted = false;
+    document.getElementById('btn-format').textContent = '{ } Format';
+  }
+  function toggleFormat() {
+    const body = document.getElementById('output-body');
+    const btn = document.getElementById('btn-format');
+    if (!_isFormatted) {
+      try {
+        body.innerHTML = `<pre>${highlightJSON(JSON.parse(_rawOutputText.trim()))}</pre>`;
+        _isFormatted = true; btn.textContent = '≡ Raw';
+      } catch { addLog('warn', 'Could not parse output as JSON.'); }
+    } else {
+      body.textContent = _rawOutputText; _isFormatted = false; btn.textContent = '{ } Format';
+    }
+  }
+  function clearOutput() {
+    document.getElementById('output-body').innerHTML =
+      '<span class="placeholder-msg">Response will appear here…</span>';
+    document.getElementById('output-tag').textContent = '';
+    _rawOutputText = ''; _showFormatBtn(false);
+  }
+  function clearLogs() {
+    document.getElementById('logs-body').innerHTML =
+      '<span class="placeholder-msg">Request logs will appear here…</span>';
+  }
+  function addLog(level, msg) {
+    const body = document.getElementById('logs-body');
+    const ph = body.querySelector('.placeholder-msg'); if (ph) ph.remove();
+    const now = new Date().toLocaleTimeString('en-GB', {hour12:false});
+    const div = document.createElement('div');
+    div.className = `log-entry log-${level}`;
+    div.innerHTML = `<span class="log-ts">${now}</span><span class="log-level">${level.toUpperCase()}</span><span class="log-msg">${escHtml(msg)}</span>`;
+    body.appendChild(div); body.scrollTop = body.scrollHeight;
+  }
+  function highlightJSON(obj) {
+    const str = JSON.stringify(obj, null, 2);
+    return escHtml(str).replace(
+      /(&quot;(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\&])*&quot;(?:\s*:)?|\b(?:true|false)\b|\bnull\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      match => { let c='n'; if (match.startsWith('&quot;')) c = match.endsWith(':')?'k':'s';
+        else if (match==='true'||match==='false') c='b'; else if (match==='null') c='null';
+        return `<span class="j-${c}">${match}</span>`; });
+  }
+  // Scores print the way Python prints them (1.0, 0.9), so the UI, notebook and CLI agree.
+  function fmtScore(x) { return Number.isInteger(x) ? x.toFixed(1) : String(x); }
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function setLoading(active) {
+    document.querySelectorAll('.action-btns button').forEach(b => b.disabled = active);
+    document.querySelectorAll('.spinner').forEach(s => s.classList.toggle('active', active));
+  }
+
+  /* ══════════════════ page-specific ══════════════════ */
+  const DEMO_NOTES = 'Checkout API p99 latency rose from 200ms to 2.4s after the last deploy.';
+
+  function fillDemo() {
+    document.getElementById('notes').value = DEMO_NOTES;
+    addLog('info', 'Demo incident loaded.');
+  }
+
+  // Multi-model health chip: shows production model + active prompt version.
+  async function checkHealth() {
+    const chip = document.getElementById('health-chip');
+    const txt = document.getElementById('health-text');
+    chip.className = ''; txt.textContent = 'Checking…';
+    try {
+      const r = await fetch(`${API}/health`);
+      const data = await r.json();
+      chip.className = 'online';
+      txt.textContent = `Online · ${data.model} · ${data.prompt_version}`;
+      const models = Object.entries(data.models || {}).map(([k,v]) => `${k}: ${v}`).join(' | ');
+      addLog('success', `Health OK - ${models} | prompt ${data.prompt_version} (sha ${data.prompt_sha})`);
+    } catch (e) {
+      chip.className = 'offline'; txt.textContent = 'Offline';
+      addLog('error', `Health check failed - is the server running? (${e.message})`);
+    }
+  }
+
+  function _signals() {
+    return {
+      output_parsed: document.getElementById('sig-parsed').checked,
+      claim_supported_by_context: document.getElementById('sig-supported').checked,
+      instruction_is_specific: document.getElementById('sig-specific').checked,
+      stronger_model_succeeds: document.getElementById('sig-stronger').checked,
+      retrieval_hits: parseInt(document.getElementById('sig-hits').value || '0', 10),
+      top_score: parseFloat(document.getElementById('sig-top').value || '0'),
+    };
+  }
+
+  async function doDiagnose() {
+    clearOutput(); setLoading(true);
+    document.getElementById('output-tag').textContent = '/diagnose';
+    addLog('info', 'POST /diagnose - walking the four-root-cause decision tree');
+    try {
+      const r = await fetch(`${API}/diagnose`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(_signals()) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(data.detail, r.statusText));
+      const pct = Math.round(data.confidence * 100);
+      document.getElementById('output-body').innerHTML =
+        `<div class="card ${data.root_cause}">
+           <div class="card-title">${data.root_cause.replace(/_/g,' ').toUpperCase()}
+             <span class="badge">${data.layer} layer</span>
+             <span class="badge green">${pct}% confidence</span></div>
+           <div class="card-row"><b>Diagnostic test:</b> ${escHtml(data.diagnostic_test)}</div>
+           <div class="card-row"><b>Recommended fix:</b> ${escHtml(data.recommended_fix)}</div>
+         </div>`;
+      _rawOutputText = JSON.stringify(data, null, 2); _showFormatBtn(true);
+      addLog('success', `Root cause: ${data.root_cause} (${data.layer} layer)`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  async function doGenerate() {
+    const text = document.getElementById('notes').value.trim();
+    if (!text) { addLog('warn', 'Incident text is empty.'); return; }
+    const force = document.getElementById('force-fallback').checked;
+    clearOutput(); setLoading(true);
+    document.getElementById('output-tag').textContent = '/generate';
+    addLog('info', `POST /generate (force_fallback=${force})`);
+    try {
+      const r = await fetch(`${API}/generate`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ text, force_fallback: force }) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(data.detail, r.statusText));
+      const cls = data.ok ? 'green' : 'red';
+      document.getElementById('output-body').innerHTML =
+        `<div class="card">
+           <div class="card-title">Enforcement
+             <span class="badge ${cls}">rung: ${data.rung}</span>
+             <span class="badge orange">${data.attempts} attempt(s)</span></div>
+           <div class="card-row"><b>ok:</b> ${data.ok} &nbsp; <b>circuit_open:</b> ${data.circuit_open}</div>
+           <div class="card-row"><b>data:</b> ${data.data ? escHtml(JSON.stringify(data.data)) : '-'}</div>
+           <div class="card-row"><b>model:</b> ${data.model} &nbsp; <b>prompt:</b> ${data.prompt_version}</div>
+         </div>`;
+      _rawOutputText = JSON.stringify(data, null, 2); _showFormatBtn(true);
+      addLog(data.ok ? 'success' : 'warn', `Enforcement rung=${data.rung} ok=${data.ok}`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  async function doUpgrade() {
+    clearOutput(); setLoading(true);
+    document.getElementById('output-tag').textContent = '/upgrade-check';
+    addLog('info', 'POST /upgrade-check - A/B baseline vs candidate on the frozen test set');
+    try {
+      const r = await fetch(`${API}/upgrade-check`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: '{}' });
+      const data = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(data.detail, r.statusText));
+      const v = data.verdict;
+      const cls = v === 'promote' ? 'green' : (v === 'hold' ? 'orange' : 'red');
+      const rows = data.results || [];
+      const regressed = rows.filter(c => c.regressed);
+
+      // Case by case, both models. The verdict says whether to promote; only these rows
+      // say WHY - and a -0.1 delta that is one unshippable miss is a different decision
+      // from a -0.1 that is spread across harmless cases.
+      const body = rows.map(c => `
+        <tr class="${c.regressed ? 'regressed' : ''}">
+          <td class="msg">${escHtml(c.input)}</td>
+          <td class="exp">${escHtml(c.expected)}</td>
+          <td class="${c.baseline_correct ? 'ok' : 'bad'}">${c.baseline_correct ? '✓ ' : '✗ '}${escHtml(c.baseline_prediction)}</td>
+          <td class="${c.candidate_correct ? 'ok' : 'bad'}">${c.candidate_correct ? '✓ ' : '✗ '}${escHtml(c.candidate_prediction)}</td>
+          <td class="verdict-cell">${c.regressed ? '<span class="regress-tag">REGRESSED</span>' : ''}</td>
+        </tr>`).join('');
+
+      document.getElementById('output-body').innerHTML =
+        `<div class="card">
+           <div class="card-title">Upgrade A/B <span class="badge ${cls}">${v}</span></div>
+           <div class="card-row"><b>baseline:</b> ${data.baseline.model} - ${data.baseline.passed}/${data.baseline.total} (${fmtScore(data.baseline.score)})</div>
+           <div class="card-row"><b>candidate:</b> ${data.candidate.model} - ${data.candidate.passed}/${data.candidate.total} (${fmtScore(data.candidate.score)})</div>
+           <div class="card-row"><b>delta:</b> ${fmtScore(data.delta)} (tolerance ${data.tolerance})</div>
+           <div class="card-row"><b>frozen set:</b> ${data.frozen_set_size} cases, hash ${data.frozen_set_hash}${data.scoring_prompt_sha ? ` · scoring prompt ${escHtml(data.scoring_prompt_sha)}` : ''}</div>
+           ${[data.baseline, data.candidate].some(m => (m.served_models || []).length)
+             ? `<div class="card-row"><b>served:</b> ${escHtml((data.baseline.served_models || []).join(', ') || '-')} / ${escHtml((data.candidate.served_models || []).join(', ') || '-')}</div>`
+             : ''}
+           <div class="card-row"><b>rollback trigger:</b> ${escHtml(data.rollback_trigger || '-')}</div>
+         </div>
+         <div class="cmp-legend">
+           ${regressed.length
+             ? `<b>${regressed.length} case${regressed.length > 1 ? 's' : ''} regressed</b> - the baseline
+                answered correctly and the candidate did not. Those rows, not the delta, are what
+                you take to the promote/hold decision.`
+             : `<b>No regressions.</b> Every case the baseline got right, the candidate got right too.`}
+         </div>
+         <div class="cmp-wrap"><table class="cmp">
+           <thead><tr>
+             <th>Frozen-set case</th><th>Expected</th>
+             <th>${escHtml(data.baseline.model)}<br><span style="font-weight:400">baseline · ${data.baseline.passed}/${data.baseline.total}</span></th>
+             <th>${escHtml(data.candidate.model)}<br><span style="font-weight:400">candidate · ${data.candidate.passed}/${data.candidate.total}</span></th>
+             <th></th>
+           </tr></thead>
+           <tbody>${body}</tbody>
+         </table></div>`;
+      _rawOutputText = JSON.stringify(data, null, 2); _showFormatBtn(true);
+      addLog(v === 'rollback-risk' ? 'warn' : 'success',
+             `Verdict: ${v} (delta ${fmtScore(data.delta)}, ${regressed.length} regressed)`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  async function doPrompts() {
+    clearOutput(); setLoading(true);
+    document.getElementById('output-tag').textContent = '/prompts';
+    addLog('info', 'GET /prompts - versioned prompt registry');
+    try {
+      const r = await fetch(`${API}/prompts`);
+      const data = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(data.detail, r.statusText));
+      document.getElementById('output-body').innerHTML = `<pre>${highlightJSON(data)}</pre>`;
+      _rawOutputText = JSON.stringify(data, null, 2); _showFormatBtn(true);
+      const active = data.find(p => p.active);
+      addLog('success', `Registry: ${data.length} versions, active = ${active ? active.tag : 'none'}`);
+    } catch (e) {
+      document.getElementById('output-body').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  /* ══════════════════ CORE: Init ══════════════════ */
+  checkHealth();
+</script>
+</body>
+</html>

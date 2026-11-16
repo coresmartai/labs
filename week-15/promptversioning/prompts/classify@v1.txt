@@ -1,0 +1,3 @@
+Classify this support message.
+
+{text}

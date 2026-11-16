@@ -1,0 +1,4 @@
+Classify the support message into a category: billing, technical issue, account, or general question.
+
+Message: {text}
+Category:

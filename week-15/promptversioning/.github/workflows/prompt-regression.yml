@@ -1,0 +1,125 @@
+# Prompt-regression CI - installed at .github/workflows/ (repo root == this folder).
+# Clone this folder as your repo, so `prompts/**` and `data/golden_set.json` resolve.
+#
+# TWO jobs:
+#   test        - `pytest -q` on every PR. No key: the tests use a stand-in model, so they check
+#                 the wiring (hashes, exit codes, the gate arithmetic) and a committed .env.
+#   regression  - the prompt gate. It scores with the REAL pinned model, and only when the PR
+#                 touches a prompt file or the golden set - a prompt change is a deployment.
+#
+# A red check only blocks a merge once it is REQUIRED. Do that once:
+#   Settings -> Rules -> Rulesets (or Branches -> branch protection) -> require status checks
+#   `test` and `regression`.
+# That is why this workflow runs on EVERY pull request and decides inside the job whether
+# there is anything to gate: a required check filtered out by `paths:` never reports at all,
+# and the PR waits on it forever.
+#
+# The gate needs the key once: Settings -> Secrets and variables -> Actions ->
+# New repository secret, named OPENAI_API_KEY. Without it the gate exits 3 ("could not
+# score") and the check is red - it never falls back to anything that would read as a pass.
+name: prompt-regression
+
+on:
+  pull_request:
+  # Gate an explicit tag on demand (e.g. classify@v4) for spot checks.
+  workflow_dispatch:
+    inputs:
+      prompt_tag:
+        description: "Prompt tag to gate (blank = the active prompt version)"
+        required: false
+        default: ""
+
+# Read-only token: the jobs check out and run code, they never write to the repo.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to a commit SHA, not a movable tag (the comment says which release).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.10"
+      - run: pip install -r requirements.txt
+      - name: Run the test suite (no key, no network)
+        run: pytest -q
+
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      # fetch-depth: 0 so we can diff against the PR base to find what changed.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.10"
+      - run: pip install -r requirements.txt
+      # Decide WHAT to gate. The trigger is the lesson: a changed prompt file, or a changed
+      # golden set. Priority: manual input -> every prompt added or changed in this PR -> the
+      # active version (golden-set-only change) -> nothing to gate.
+      # Nothing from `${{ }}` is pasted into the script: each value arrives as an environment
+      # variable, so a crafted tag is just a string - it can never run as a command.
+      - name: Resolve what this change needs gated
+        id: tags
+        env:
+          INPUT_TAG: ${{ github.event.inputs.prompt_tag }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          TAGS=""; SKIP=false
+          if [ -n "$INPUT_TAG" ]; then
+            TAGS="$INPUT_TAG"
+          elif [ -n "$BASE_SHA" ]; then
+            # --diff-filter=d skips deleted files: a removed prompt has nothing left to score.
+            CHANGED=$(git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" \
+                        -- 'prompts/*.txt' | xargs -r -n1 basename | sed 's/\.txt$//')
+            # Only name@vN files are versions (the registry skips anything else too), so a
+            # changed notes.txt is not a prompt to gate - and not a reason to fail the check.
+            for t in $CHANGED; do
+              if printf '%s' "$t" | grep -Eq '^[A-Za-z0-9_-]+@v[0-9]+$'; then
+                TAGS="$TAGS $t"
+              else
+                echo "::notice::a changed prompts/*.txt file is not a version (name@vN) - not gated"
+              fi
+            done
+            TAGS="${TAGS# }"
+            GOLDEN=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- 'data/golden_set.json')
+            if [ -z "$TAGS" ] && [ -z "$GOLDEN" ]; then
+              SKIP=true
+            fi
+          fi
+          for t in $TAGS; do
+            if ! printf '%s' "$t" | grep -Eq '^[A-Za-z0-9_-]+@v[0-9]+$'; then
+              echo "::error::not a prompt tag (expected name@vN) - refusing to gate it"
+              exit 2
+            fi
+          done
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          if [ "$SKIP" = true ]; then
+            echo "No prompt version and no golden-set change - nothing to gate."
+          else
+            echo "Gating: ${TAGS:-<active prompt version>}"
+          fi
+      # Gate every version under review - not just the first one in the diff. Exit code is the
+      # gate: any non-zero fails the check. No tags (golden-set change) -> the active version.
+      - name: Run prompt regression gate
+        if: steps.tags.outputs.skip != 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          if [ -z "$TAGS" ]; then
+            python regression_run.py
+            exit $?
+          fi
+          status=0
+          for t in $TAGS; do
+            python regression_run.py "$t" || status=$?
+          done
+          exit $status
+      # Optional: post the score as a PR comment via your tracking tool
+      # (PromptLayer / LangSmith) so the reviewer sees it inline.
