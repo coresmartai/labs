@@ -1,0 +1,50 @@
+diff --git a/app/payments.py b/app/payments.py
+--- a/app/payments.py
++++ b/app/payments.py
+@@ -1,2 +1,8 @@
+ """Payment capture against the gateway."""
+-from app.gateway import gateway
++import os
++import time
++
++from app.gateway import GatewayTimeout, gateway
++
++MAX_RETRIES = os.environ.get("CAPTURE_MAX_RETRIES", 3)
++BASE_DELAY_SECONDS = 0.5
+@@ -5,6 +11,16 @@
+ def capture(order_id: str, amount_cents: int) -> dict:
+-    """Capture a previously authorised payment."""
+-    return gateway.capture(order_id=order_id, amount_cents=amount_cents)
++    """Capture a previously authorised payment, retrying on gateway timeouts."""
++    attempt = 0
++    while True:
++        try:
++            return gateway.capture(order_id=order_id, amount_cents=amount_cents)
++        except GatewayTimeout:
++            attempt += 1
++            if attempt > MAX_RETRIES:
++                raise
++            time.sleep(BASE_DELAY_SECONDS * (2 ** attempt))
++        except Exception:
++            return {"status": "failed"}
+ 
+ 
+ def refund(order_id: str, amount_cents: int) -> dict:
+diff --git a/app/config.py b/app/config.py
+--- a/app/config.py
++++ b/app/config.py
+@@ -3,3 +3,4 @@
+ 
+ GATEWAY_URL = os.environ.get("GATEWAY_URL", "https://gateway.internal")
+ GATEWAY_TIMEOUT_SECONDS = float(os.environ.get("GATEWAY_TIMEOUT_SECONDS", "2.0"))
++CAPTURE_MAX_RETRIES = int(os.environ.get("CAPTURE_MAX_RETRIES", "3"))
+diff --git a/tests/test_payments.py b/tests/test_payments.py
+--- /dev/null
++++ b/tests/test_payments.py
+@@ -0,0 +1,6 @@
++from app import payments
++
++
++def test_capture_happy_path(fake_gateway):
++    fake_gateway.capture_returns({"status": "captured"})
++    assert payments.capture("ord-1", 1999)["status"] == "captured"

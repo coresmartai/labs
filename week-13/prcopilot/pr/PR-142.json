@@ -1,0 +1,8 @@
+{
+  "number": 142,
+  "title": "Retry payment capture with exponential backoff",
+  "author": "dev-asha",
+  "base": "main",
+  "head": "feature/capture-retry",
+  "description": "Gateway timeouts were failing captures that would have succeeded on a second try. This adds up to CAPTURE_MAX_RETRIES retries with exponential backoff, and a test for the happy path."
+}
