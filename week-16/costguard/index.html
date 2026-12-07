@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<!-- CostGuard - Cost Router + Event-Driven SRE Bot -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Applied GenAI & Agentic AI Engineering Course Week 16</title>
+  <style>
+    /* ══════════════════════════════════════════════════════════════
+       Base styles
+       ══════════════════════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#0d1117; --surface:#161b22; --surface-2:#21262d; --surface-3:#2d333b;
+      --border:#30363d; --text:#e6edf3; --text-muted:#7d8590;
+      --blue:#58a6ff; --blue-dim:#1f3a5f; --green:#3fb950; --green-dim:#1a3a28;
+      --red:#f85149; --red-dim:#3d1a1a; --orange:#d29922;
+      --radius:8px; --mono:'Fira Code','Cascadia Code','Consolas',monospace;
+    }
+    html, body { height:100%; }
+    body { background:var(--bg); color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+      font-size:14px; display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+    header { display:flex; align-items:center; justify-content:space-between;
+      padding:0 20px; height:52px; background:var(--surface);
+      border-bottom:1px solid var(--border); flex-shrink:0; }
+    .header-title { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; }
+    .header-title .logo { width:28px; height:28px;
+      background:linear-gradient(135deg,#1a56db,#7e3af2); border-radius:6px;
+      display:flex; align-items:center; justify-content:center; font-size:15px; }
+    .header-sub { color:var(--text-muted); font-weight:400; }
+    .week-badge { background:var(--blue-dim); color:var(--blue); font-size:11px; font-weight:600;
+      padding:2px 8px; border-radius:20px; border:1px solid #1f4080; }
+    .header-actions { display:flex; align-items:center; gap:8px; }
+    button { cursor:pointer; border:none; border-radius:var(--radius); font-size:13px;
+      font-weight:500; transition:opacity .15s,transform .1s;
+      display:inline-flex; align-items:center; gap:6px; }
+    button:active { transform:scale(0.97); }
+    button:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+    .btn-ghost { background:transparent; color:var(--text-muted);
+      border:1px solid var(--border); padding:6px 12px; }
+    .btn-ghost:hover:not(:disabled) { background:var(--surface-2); color:var(--text); }
+    .btn-primary { background:#1a56db; color:#fff; padding:8px 16px; }
+    .btn-primary:hover:not(:disabled) { background:#1d4ed8; }
+    .btn-secondary { background:var(--surface-2); color:var(--text);
+      border:1px solid var(--border); padding:8px 16px; }
+    .btn-secondary:hover:not(:disabled) { background:var(--surface-3); }
+    .btn-demo { background:transparent; color:var(--blue);
+      border:1px solid var(--blue-dim); padding:5px 12px; font-size:12px; }
+    .btn-demo:hover:not(:disabled) { background:var(--blue-dim); }
+    #health-chip { display:flex; align-items:center; gap:6px; background:var(--surface-2);
+      border:1px solid var(--border); border-radius:20px; padding:5px 12px;
+      font-size:12px; font-weight:500; cursor:pointer; color:var(--text-muted); }
+    #health-chip:hover { background:var(--surface-3); }
+    #health-chip.online { color:var(--green); border-color:#1a4a2e; }
+    #health-chip.offline { color:var(--red); border-color:#4a1a1a; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--text-muted); }
+    .online .dot { background:var(--green); box-shadow:0 0 6px #3fb95088; animation:pulse 2s infinite; }
+    .offline .dot { background:var(--red); }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.5;} }
+    main { display:grid; grid-template-columns:400px 1fr; flex:1; overflow:hidden; }
+    .left-panel { display:flex; flex-direction:column; border-right:1px solid var(--border);
+      overflow-y:auto; }
+    .panel-section { padding:16px; border-bottom:1px solid var(--border); }
+    label { display:block; font-size:12px; font-weight:600; text-transform:uppercase;
+      letter-spacing:.05em; color:var(--text-muted); margin-bottom:8px; }
+    textarea, input[type="text"], input[type="email"], select { width:100%; background:var(--surface-2);
+      border:1px solid var(--border); border-radius:var(--radius); color:var(--text);
+      font-size:13px; font-family:inherit; outline:none; transition:border-color .15s; }
+    textarea { resize:none; padding:10px 12px; line-height:1.5; min-height:72px; }
+    #task { overflow-y:hidden; }   /* grows to fit its text (fitTask) - no inner scrollbar */
+    input[type="text"], input[type="email"], select { padding:8px 12px; height:38px; }
+    select { cursor:pointer; } select option { background:var(--surface-2); }
+    textarea:focus, input:focus, select:focus { border-color:var(--blue); box-shadow:0 0 0 3px #1a56db22; }
+    .input-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .right-panel { display:flex; flex-direction:column; overflow:hidden; }
+    .pane { display:flex; flex-direction:column; overflow:hidden; }
+    .pane-output { flex:1; border-bottom:1px solid var(--border); }
+    .pane-logs { height:190px; flex-shrink:0; }
+    .pane-header { display:flex; align-items:center; justify-content:space-between;
+      padding:8px 16px; background:var(--surface); border-bottom:1px solid var(--border);
+      font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em;
+      color:var(--text-muted); flex-shrink:0; }
+    .pane-body { flex:1; overflow-y:auto; padding:16px; font-size:13px; line-height:1.6; }
+    .pane-body::-webkit-scrollbar { width:6px; }
+    .pane-body::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+    .placeholder-msg { color:var(--text-muted); font-style:italic; }
+    .log-entry { display:flex; gap:10px; padding:2px 0; font-size:12px; line-height:1.5; font-family:var(--mono); }
+    .log-ts { color:var(--text-muted); flex-shrink:0; }
+    .log-level { font-weight:700; flex-shrink:0; width:50px; }
+    .log-msg { color:var(--text); word-break:break-word; }
+    .log-info .log-level { color:var(--blue); }
+    .log-success .log-level { color:var(--green); }
+    .log-warn .log-level { color:var(--orange); }
+    .log-error .log-level { color:var(--red); }
+    .spinner { display:none; width:14px; height:14px; border:2px solid var(--border);
+      border-top-color:var(--blue); border-radius:50%; animation:spin .6s linear infinite; }
+    .spinner.active { display:inline-block; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .error-box { background:var(--red-dim); border:1px solid #6b2020; border-radius:var(--radius);
+      padding:12px; color:var(--red); font-family:var(--mono); font-size:12px; white-space:pre-wrap; }
+
+    /* ══════════════════════════════════════════════════════════════
+       CostGuard styles
+       ══════════════════════════════════════════════════════════════ */
+    .app-tabs { display:flex; gap:4px; padding:10px 16px 0; background:var(--surface);
+      border-bottom:1px solid var(--border); flex-shrink:0; position:sticky; top:0; z-index:1; }
+    .app-tab { background:transparent; color:var(--text-muted); padding:9px 14px;
+      border:1px solid transparent; border-bottom:none; border-radius:var(--radius) var(--radius) 0 0;
+      font-size:13px; font-weight:600; margin-bottom:-1px; }
+    .app-tab:hover { color:var(--text); }
+    .app-tab.active { background:var(--bg); color:var(--blue); border-color:var(--border); }
+    .app-tab:active { transform:none; }
+    .app-panel[hidden], .pane-body[hidden] { display:none; }
+    .tier-pills { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+    .pill { background:var(--surface-3); color:var(--text-muted); border:1px solid var(--border);
+      border-radius:20px; padding:3px 10px; font-size:11px; cursor:pointer; transition:all .15s; }
+    .pill:hover { background:var(--blue-dim); color:var(--blue); border-color:#1f4080; }
+    .field-row { display:flex; gap:8px; } .field-row > div { flex:1; }
+    .field-label { font-size:11px; color:var(--text-muted); margin-bottom:4px; font-weight:600;
+      text-transform:uppercase; letter-spacing:.04em; }
+    .action-btns { display:flex; flex-direction:column; gap:8px; }
+    .action-btns button { width:100%; justify-content:center; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+      padding:14px; margin-bottom:12px; }
+    .card-title { font-size:13px; font-weight:700; margin-bottom:10px; display:flex;
+      align-items:center; gap:8px; }
+    .badge { display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:20px;
+      font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+    .tier-small  { background:var(--green-dim); color:var(--green); border:1px solid #1a4a2e; }
+    .tier-medium { background:#3a2800; color:var(--orange); border:1px solid #5a3a00; }
+    .tier-large  { background:var(--blue-dim); color:var(--blue); border:1px solid #1f4080; }
+    .badge-cache { background:#2a1a3a; color:#c58cf5; border:1px solid #4a2a6a; }
+    .kv { display:grid; grid-template-columns:130px 1fr; gap:4px 10px; font-size:12px; margin-top:8px; }
+    .kv .k { color:var(--text-muted); }
+    .kv .v { color:var(--text); font-family:var(--mono); }
+    .kv .v.pos { color:var(--green); }
+    .kv .v.neg { color:var(--red); }
+    .status-accepted { background:var(--surface-3); color:var(--text-muted); border:1px solid var(--border); }
+    .status-pending  { background:#3a2800; color:var(--orange); border:1px solid #5a3a00; }
+    .status-failed   { background:var(--red-dim); color:var(--red); border:1px solid #6b2020; }
+    .status-execution_failed { background:var(--red-dim); color:var(--red); border:1px solid #6b2020; }
+    .status-diagnosis_failed { background:var(--red-dim); color:var(--red); border:1px solid #6b2020; }
+    .status-approved { background:var(--blue-dim); color:var(--blue); border:1px solid #1f4080; }
+    .status-executed { background:var(--green-dim); color:var(--green); border:1px solid #1a4a2e; }
+    .status-rejected { background:var(--red-dim); color:var(--red); border:1px solid #6b2020; }
+    .status-undone   { background:var(--surface-3); color:var(--text-muted); border:1px solid var(--border); }
+    .approve-row { display:flex; gap:8px; margin-top:12px; }
+    .approve-row button { flex:1; justify-content:center; }
+    .btn-approve { background:var(--green-dim); color:var(--green); border:1px solid #1a4a2e; padding:7px; }
+    .btn-approve:hover:not(:disabled) { background:#1f4a30; }
+    .btn-reject { background:var(--red-dim); color:var(--red); border:1px solid #6b2020; padding:7px; }
+    .btn-reject:hover:not(:disabled) { background:#4d2020; }
+    .blast-high { color:var(--red); } .blast-medium { color:var(--orange); } .blast-low { color:var(--green); }
+    .answer-text { font-size:13px; line-height:1.7; color:var(--text); white-space:pre-wrap; }
+    /* ══════════════════════════════════════════════════════════════
+       End CostGuard styles
+       ══════════════════════════════════════════════════════════════ */
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <div class="logo">💰</div>
+    Applied GenAI & Agentic AI Engineering Course
+    <span class="week-badge">Week 16</span>
+    <span class="header-sub">- CostGuard</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="window.open(API + '/readme','_blank')">📖 README</button>
+    <div id="health-chip" onclick="checkHealth()" title="Click to re-check">
+      <span class="dot"></span><span id="health-text">Checking…</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="left-panel">
+
+    <!-- App switch - each app has its own form and its own Output pane; the log is shared -->
+    <div class="app-tabs" role="tablist">
+      <button class="app-tab active" id="tab-router" role="tab" aria-selected="true" onclick="switchApp('router')">⚖️ Cost Router</button>
+      <button class="app-tab" id="tab-sre" role="tab" aria-selected="false" onclick="switchApp('sre')">🚨 SRE Bot</button>
+    </div>
+
+    <!-- Cost Router -->
+    <div class="panel-section app-panel" id="panel-router" role="tabpanel">
+      <div class="input-row">
+        <label style="margin:0">Task</label>
+        <button class="btn-demo" onclick="fillDemo()">↺ Fill Demo</button>
+      </div>
+      <textarea id="task" oninput="fitTask()" placeholder="Enter a task - e.g. 'Classify this ticket: bug or feature?' (simple) or 'Analyze the root cause of the outage and propose a plan.' (complex)"></textarea>
+      <div class="tier-pills">
+        <span class="pill" onclick="fillTask(0)">Simple: classify</span>
+        <span class="pill" onclick="fillTask(1)">Simple: extract</span>
+        <span class="pill" onclick="fillTask(2)">Medium: rewrite</span>
+        <span class="pill" onclick="fillTask(3)">Complex: analyze</span>
+      </div>
+      <div class="action-btns" style="margin-top:8px">
+        <button class="btn-primary" id="btn-route" onclick="doRoute(null)">
+          <span id="spin-r" class="spinner"></span>🚦 Route (auto-classify)
+        </button>
+        <div class="field-row">
+          <button class="btn-secondary" onclick="doRoute('simple')">Force small</button>
+          <button class="btn-secondary" onclick="doRoute('medium')">Force medium</button>
+          <button class="btn-secondary" onclick="doRoute('complex')">Force large</button>
+        </div>
+        <button class="btn-secondary" onclick="getReport()">📊 Weekly Cost Report</button>
+      </div>
+    </div>
+    <!-- /panel -->
+
+    <!-- SRE Bot -->
+    <div class="panel-section app-panel" id="panel-sre" role="tabpanel" hidden>
+      <div class="field-row" style="margin-bottom:8px">
+        <div>
+          <div class="field-label">Service</div>
+          <input type="text" id="svc" value="auth-service" />
+        </div>
+        <div>
+          <div class="field-label">Severity</div>
+          <select id="sev">
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high" selected>high</option>
+            <option value="critical">critical</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-label">Alert description</div>
+      <textarea id="desc" style="min-height:56px">p95 latency spiked over 400ms in the last hour</textarea>
+      <div class="tier-pills">
+        <span class="pill" onclick="fillAlert(0)">Latency</span>
+        <span class="pill" onclick="fillAlert(1)">Error spike</span>
+        <span class="pill" onclick="fillAlert(2)">Queue backlog</span>
+        <span class="pill" onclick="fillAlert(3)">DB pool</span>
+      </div>
+      <div class="field-label" style="margin-top:10px">Webhook secret (the sender signs with this - HMAC-SHA256)</div>
+      <input type="text" id="webhook-secret" value="dev-webhook-secret" />
+      <div class="field-label" style="margin-top:10px">Approver token (sent as a bearer on /approve and /undo)</div>
+      <input type="text" id="approver-token" value="dev-approver-token" />
+      <div class="field-label" style="margin-top:10px">Approver email (must be on the on-call roster - recorded on the action)</div>
+      <input type="email" id="approver-email" value="oncall@example.com" />
+      <div class="action-btns" style="margin-top:8px">
+        <button class="btn-primary" id="btn-alert" onclick="fireAlert()">
+          <span id="spin-a" class="spinner"></span>📟 Fire Webhook Alert
+        </button>
+        <button class="btn-secondary" onclick="loadActions()">🗂️ Refresh Actions</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.5">
+        The alert is <strong>HMAC-SHA256 signed in the browser</strong> - the sender holds the
+        secret, exactly as a real monitor does; the server only verifies it. The handler replies
+        <strong>202 Accepted</strong>; the Output card is filled by polling <code>GET /actions/{id}</code>
+        until the diagnosis lands.
+      </div>
+    </div>
+    <!-- /panel -->
+  </div>
+
+  <div class="right-panel">
+    <div class="pane pane-output">
+      <div class="pane-header">
+        <span id="output-title">Output · Cost Router</span>
+        <button class="btn-ghost" style="padding:3px 10px;font-size:11px" onclick="clearOutput()">✕ Clear</button>
+      </div>
+      <div class="pane-body" id="out-router">
+        <span class="placeholder-msg">Route a task to see results here…</span>
+      </div>
+      <div class="pane-body" id="out-sre" hidden>
+        <span class="placeholder-msg">Fire an alert to see results here…</span>
+      </div>
+    </div>
+    <div class="pane pane-logs">
+      <div class="pane-header">
+        Logs
+        <button class="btn-ghost" style="padding:3px 10px;font-size:11px" onclick="clearLogs()">✕ Clear</button>
+      </div>
+      <div class="pane-body" id="logs-body">
+        <span class="placeholder-msg">Request logs will appear here…</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  /* ══════════════════════════════════════════════════════════════════
+     Shared helpers
+     ════════════════════════════════════════════════════════════════ */
+  const API = 'http://localhost:8000';
+  function _fmtDetail(detail, fallback) {
+    if (!detail) return fallback || 'Unknown error';
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) return detail.map(d => d.msg || JSON.stringify(d)).join(' | ');
+    return JSON.stringify(detail);
+  }
+  async function checkHealth() {
+    const chip = document.getElementById('health-chip');
+    const txt = document.getElementById('health-text');
+    chip.className = ''; txt.textContent = 'Checking…';
+    try {
+      const r = await fetch(`${API}/health`); const d = await r.json();
+      chip.className = 'online';
+      txt.textContent = `Online · ${d.models.small} / ${d.models.medium} / ${d.models.large}`;
+      addLog('success', `Health OK - tiers: small=${d.models.small}, medium=${d.models.medium}, large=${d.models.large} · cache=${d.cache_enabled} · approval=${d.approval_required}`);
+    } catch (e) {
+      chip.className = 'offline'; txt.textContent = 'Offline';
+      addLog('error', `Health check failed - is the server running? (${e.message})`);
+    }
+  }
+  const APPS = {
+    router: {name: 'Cost Router', placeholder: 'Route a task to see results here…'},
+    sre:    {name: 'SRE Bot',     placeholder: 'Fire an alert to see results here…'},
+  };
+  let currentApp = 'router';
+  function switchApp(app) {
+    currentApp = app;
+    for (const id of Object.keys(APPS)) {
+      const on = id === app;
+      document.getElementById(`tab-${id}`).classList.toggle('active', on);
+      document.getElementById(`tab-${id}`).setAttribute('aria-selected', on);
+      document.getElementById(`panel-${id}`).hidden = !on;
+      document.getElementById(`out-${id}`).hidden = !on;
+    }
+    document.getElementById('output-title').textContent = `Output · ${APPS[app].name}`;
+  }
+  function outputBody(app) { return document.getElementById(`out-${app}`); }
+  function clearOutput(app = currentApp) {
+    outputBody(app).innerHTML = `<span class="placeholder-msg">${APPS[app].placeholder}</span>`;
+  }
+  function clearLogs() {
+    document.getElementById('logs-body').innerHTML =
+      '<span class="placeholder-msg">Request logs will appear here…</span>';
+  }
+  function addLog(level, msg) {
+    const body = document.getElementById('logs-body');
+    const ph = body.querySelector('.placeholder-msg'); if (ph) ph.remove();
+    const now = new Date().toLocaleTimeString('en-GB', {hour12:false});
+    const div = document.createElement('div');
+    div.className = `log-entry log-${level}`;
+    div.innerHTML = `<span class="log-ts">${now}</span><span class="log-level">${level.toUpperCase()}</span><span class="log-msg">${escHtml(msg)}</span>`;
+    body.appendChild(div); body.scrollTop = body.scrollHeight;
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function setLoading(active) {
+    document.querySelectorAll('.action-btns button').forEach(b => b.disabled = active);
+    document.querySelectorAll('.spinner').forEach(s => s.classList.toggle('active', active));
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     CostGuard logic
+     ════════════════════════════════════════════════════════════════ */
+  const TASKS = [
+    'Classify this support ticket as bug or feature: the app crashes on login.',
+    'Extract the invoice number and total amount from: INV-2231, total $48.10.',
+    'Turn the following engineer notes into a concise, customer-facing status update describing the checkout outage window and the current recovery progress for the status page.',
+    'Analyze the root cause of the recurring latency spikes in the auth service and propose a remediation plan.',
+  ];
+  const ALERTS = [
+    ['auth-service', 'high', 'p95 latency spiked over 400ms in the last hour'],
+    ['api-gateway', 'critical', 'error rate 5xx exceptions elevated after the last deploy'],
+    ['queue-worker', 'medium', 'consumer lag backlog is growing steadily'],
+    ['orders-db', 'high', 'database connection pool exhausted, clients waiting'],
+  ];
+  function fitTask() {   // the task box grows with its text instead of scrolling
+    const el = document.getElementById('task');
+    el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`;
+  }
+  function fillDemo() { document.getElementById('task').value = TASKS[0]; fitTask(); addLog('info','Demo task loaded - simple classify.'); }
+  function fillTask(i) { document.getElementById('task').value = TASKS[i]; fitTask(); addLog('info', `Task loaded.`); }
+  function fillAlert(i) {
+    document.getElementById('svc').value = ALERTS[i][0];
+    document.getElementById('sev').value = ALERTS[i][1];
+    document.getElementById('desc').value = ALERTS[i][2];
+    addLog('info', `Alert scenario loaded: ${ALERTS[i][0]}.`);
+  }
+
+  async function doRoute(forceTier) {
+    const task = document.getElementById('task').value.trim();
+    if (!task) { addLog('warn', 'Task is empty.'); return; }
+    setLoading(true);
+    addLog('info', `POST /route${forceTier ? ' (force_tier=' + forceTier + ')' : ' (auto-classify)'}`);
+    try {
+      const payload = { task }; if (forceTier) payload.force_tier = forceTier;
+      const r = await fetch(`${API}/route`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+      const d = await r.json(); if (!r.ok) throw new Error(_fmtDetail(d.detail, r.statusText));
+      renderRoute(d);
+      addLog('success', `Routed → ${d.tier} (${d.model}) · cost $${d.cost_usd} · saved $${d.saved_usd}${d.cache === 'local' ? ' · LOCAL CACHE HIT (no model call)' : d.cache === 'provider' ? ` · provider cache: ${d.cached_tokens} input tokens` : ''}`);
+    } catch (e) {
+      outputBody('router').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+  function renderRoute(d) {
+    const body = outputBody('router');
+    const c = d.classification;
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = `
+      <div class="card-title">🚦 Routed
+        <span class="badge tier-${escHtml(d.tier)}">${escHtml(d.tier)}</span>
+        <span class="badge tier-${escHtml(d.tier)}">${escHtml(d.complexity)}</span>
+        ${d.cache === 'local' ? '<span class="badge badge-cache">local cache hit</span>'
+          : d.cache === 'provider' ? '<span class="badge badge-cache">provider cache</span>' : ''}
+        ${c.routed_up ? '<span class="badge status-pending">routed up</span>' : ''}
+        ${d.finish_reason === 'length' ? '<span class="badge status-failed">cut at output cap</span>' : ''}
+      </div>
+      <div class="answer-text">${escHtml(d.answer)}</div>
+      <div class="kv">
+        <span class="k">model</span><span class="v">${escHtml(d.model)}</span>
+        <span class="k">why</span><span class="v">${escHtml(c.reason)} (conf ${c.confidence})</span>
+        <span class="k">tokens</span><span class="v">${d.prompt_tokens} + ${d.completion_tokens}${d.cache === 'local'
+            ? ' (stored answer - not re-bought)' : d.cached_tokens ? ` (${d.cached_tokens} input from the provider cache)` : ''}</span>
+        <span class="k">cost (this call)</span><span class="v">$${d.cost_usd}</span>
+        <span class="k">all-frontier cost</span><span class="v">$${d.baseline_cost_usd}</span>
+        <span class="k">saved</span><span class="v pos">$${d.saved_usd}</span>
+      </div>`;
+    if (body.querySelector('.placeholder-msg')) body.innerHTML = '';
+    body.prepend(card);
+  }
+
+  async function getReport() {
+    addLog('info', 'GET /report');
+    try {
+      const r = await fetch(`${API}/report`); const d = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(d.detail, r.statusText));
+      const body = outputBody('router');
+      const tiers = Object.entries(d.by_tier).map(([k,v]) => `${k}:${v}`).join('  ');
+      const card = document.createElement('div'); card.className = 'card';
+      card.innerHTML = `
+        <div class="card-title">📊 Weekly Cost Report</div>
+        <div class="kv">
+          <span class="k">requests</span><span class="v">${d.total_requests}</span>
+          <span class="k">by tier</span><span class="v">${escHtml(tiers) || '-'}</span>
+          <span class="k">actual spend</span><span class="v">$${d.total_cost_usd}</span>
+          <span class="k">all-frontier</span><span class="v">$${d.baseline_cost_usd}</span>
+          <span class="k">saved</span><span class="v pos">$${d.saved_usd} (${d.saved_pct}%)</span>
+          <span class="k">local cache</span><span class="v">${d.local_cache_hits} hit(s) (rate ${d.local_cache_hit_rate}) · $0 each</span>
+          <span class="k">provider cache</span><span class="v">${d.provider_cache_hits} call(s) · ${d.provider_cached_tokens} input tokens</span>
+          <span class="k">diagnosis</span><span class="v">${d.diagnosis_calls} call(s) · $${d.diagnosis_cost_usd}</span>
+          <span class="k">total spend</span><span class="v">$${d.total_spend_usd}</span>
+        </div>`;
+      if (body.querySelector('.placeholder-msg')) body.innerHTML = '';
+      body.prepend(card);
+      addLog('success', `Report - ${d.total_requests} reqs · saved $${d.saved_usd} (${d.saved_pct}%) · measured`);
+    } catch (e) { addLog('error', e.message); }
+  }
+
+  async function hmacSign(secret, raw) {
+    // HMAC-SHA256 over the raw UTF-8 bytes -> "sha256=<hex>", the exact shape the server
+    // verifies. Web Crypto needs a secure context; http://localhost counts as one.
+    if (!(window.crypto && window.crypto.subtle)) {
+      throw new Error('Web Crypto unavailable - open the page over http://localhost (a secure context)');
+    }
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      'raw', enc.encode(secret), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+    const buf = await crypto.subtle.sign('HMAC', key, enc.encode(raw));
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+    return `sha256=${hex}`;
+  }
+
+  async function fireAlert() {
+    const alert = {
+      service: document.getElementById('svc').value.trim(),
+      severity: document.getElementById('sev').value,
+      description: document.getElementById('desc').value.trim(),
+    };
+    if (!alert.service || !alert.description) { addLog('warn','Service and description are required.'); return; }
+    setLoading(true);
+    // The raw body is signed ONCE and posted verbatim - re-serialising would break the HMAC.
+    const raw = JSON.stringify(alert);
+    const secret = document.getElementById('webhook-secret').value;
+    try {
+      // 1. Sign the raw body in the browser - the sender holds the secret, exactly as a real
+      //    monitor does. The server only ever VERIFIES; it never signs on the caller's behalf.
+      addLog('info', 'signing the alert body locally (HMAC-SHA256)');
+      const sigValue = await hmacSign(secret, raw);
+
+      // 2. Fire the SIGNED webhook. The handler verifies, then acks 202 - no diagnosis in the body.
+      addLog('info', `POST /webhook/alert - ${alert.service}/${alert.severity} (signed)`);
+      const r = await fetch(`${API}/webhook/alert`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json', 'X-CostGuard-Signature': sigValue},
+        body: raw,
+      });
+      const d = await r.json(); if (!r.ok) throw new Error(_fmtDetail(d.detail, r.statusText));
+      addLog('success', `${r.status} Accepted - action ${d.action_id} · fingerprint ${d.fingerprint}${d.duplicate ? ' · DUPLICATE (deduped)' : ''}`);
+
+      // 3. The work is on a background task now, so poll for the diagnosis.
+      const action = await pollAction(d.action_id);
+      renderAction(action, true);
+      if (action.status === 'pending') {
+        addLog('success', `Action ${action.id} - pending · proposal: ${action.proposal.action}`);
+      }
+    } catch (e) {
+      outputBody('sre').innerHTML = `<div class="error-box">${escHtml(e.message)}</div>`;
+      addLog('error', e.message);
+    } finally { setLoading(false); }
+  }
+
+  async function pollAction(id, waitMs = 250000) {
+    // GET /actions/{id} until the background job settles ('pending', or 'diagnosis_failed'). Its worst case
+    // is max_iterations (8) attempts, each cut off once the model sends nothing for 30 s, so
+    // 250 s covers it; most land in seconds.
+    const deadline = Date.now() + waitMs;
+    let poll = 0;
+    while (Date.now() < deadline) {
+      poll += 1;
+      const r = await fetch(`${API}/actions/${id}`);
+      if (r.status === 404) throw new Error(`unknown action_id: ${id}`);   // gone: store reset, or another DB_PATH
+      if (r.ok) {
+        const a = await r.json();
+        if (a.status !== 'accepted') return a;
+        addLog('info', `poll ${poll}: GET /actions/${id} - still accepted, diagnosis running`);
+      }
+      await new Promise(res => setTimeout(res, 1000));
+    }
+    throw new Error(`action ${id} is still 'accepted' after ${waitMs / 1000} s - GET /actions/${id} shows it once the diagnosis lands`);
+  }
+
+  function renderAction(a, prepend) {
+    const body = outputBody('sre');
+    const card = document.createElement('div'); card.className = 'card'; card.id = `act-${a.id}`;
+    const gate = a.status === 'pending'
+      ? `<div class="approve-row">
+           <button class="btn-approve" onclick="decide('${a.id}', true)">✅ Approve &amp; Execute</button>
+           <button class="btn-reject" onclick="decide('${a.id}', false)">⛔ Reject</button>
+         </div>`
+      : a.status === 'execution_failed'
+        ? `<div class="approve-row">
+             <button class="btn-approve" onclick="decide('${a.id}', true)">↻ Retry (approve again)</button>
+             <button class="btn-reject" onclick="decide('${a.id}', false)">⛔ Reject</button>
+           </div>`
+      : (a.status === 'executed' && a.proposal && a.proposal.reversibility !== 'none')
+        ? `<div class="approve-row">
+             <button class="btn-reject" onclick="undoAction('${a.id}')">↩ Undo: ${escHtml(a.proposal.undo_action)}</button>
+           </div>` : '';
+    // diagnosis/proposal are absent while the action is still 'accepted' (queued, not yet diagnosed).
+    const diag = a.diagnosis
+      ? `<span class="k">diagnosis</span><span class="v">${escHtml(a.diagnosis.likely_cause)}</span>
+         <span class="k">confidence</span><span class="v">${a.diagnosis.confidence}</span>
+         <span class="k">diagnosed by</span><span class="v">${{llm: 'LLM (frontier model)', rules: 'rule engine'}[a.diagnosis.diagnosed_by] || '-'}</span>`
+      : `<span class="k">diagnosis</span><span class="v">- (queued)</span>`;
+    const prop = a.proposal
+      ? `<span class="k">proposal</span><span class="v">${escHtml(a.proposal.action)}</span>
+         <span class="k">blast radius</span><span class="v blast-${escHtml(a.proposal.blast_radius)}">${escHtml(a.proposal.blast_radius)}</span>
+         <span class="k">reversal</span><span class="v">${a.proposal.reversibility === 'none'
+            ? 'none - one-way' : `${escHtml(a.proposal.reversibility)}: ${escHtml(a.proposal.undo_action)}`}</span>`
+      : '';
+    card.innerHTML = `
+      <div class="card-title">🚨 ${a.status === 'pending' ? 'Pending Action' : 'Action'}
+        <span class="badge status-${escHtml(a.status)}">${escHtml(a.status.replace('_', ' '))}</span>
+      </div>
+      <div class="kv">
+        <span class="k">id</span><span class="v">${escHtml(a.id)}</span>
+        <span class="k">fingerprint</span><span class="v">${escHtml(a.fingerprint)}</span>
+        <span class="k">service</span><span class="v">${escHtml(a.alert.service)} (${escHtml(a.alert.severity)})</span>
+        ${diag}
+        ${prop}
+        ${a.result ? `<span class="k">result</span><span class="v ${a.status === 'execution_failed' ? 'neg' : 'pos'}">${escHtml(a.result)}</span>` : ''}
+        ${a.decided_by ? `<span class="k">decided by</span><span class="v">${escHtml(a.decided_by)}</span>` : ''}
+        ${a.undone_by ? `<span class="k">undone by</span><span class="v">${escHtml(a.undone_by)}</span>` : ''}
+      </div>${gate}`;
+    const existing = document.getElementById(`act-${a.id}`);
+    if (existing) { existing.replaceWith(card); return; }
+    if (body.querySelector('.placeholder-msg')) body.innerHTML = '';
+    if (prepend) body.prepend(card); else body.appendChild(card);
+  }
+
+  async function decide(id, approve) {
+    // The approve route authenticates its caller - an open approve route is an open
+    // remediation button. 401 without a valid bearer token; 403 if the email is not on call.
+    const token = document.getElementById('approver-token').value.trim();
+    const approver = document.getElementById('approver-email').value.trim();
+    addLog('info', `POST /approve - ${id} approve=${approve} by ${approver} (bearer auth)`);
+    try {
+      const r = await fetch(`${API}/approve`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json', 'Authorization': `Bearer ${token}`},
+        body:JSON.stringify({action_id:id, approve, approver}),
+      });
+      const d = await r.json(); if (!r.ok) throw new Error(_fmtDetail(d.detail, r.statusText));
+      renderAction(d, false);
+      addLog(approve ? 'success' : 'warn', `Action ${id} → ${d.status}${d.result ? ' · ' + d.result : ''}`);
+    } catch (e) { addLog('error', e.message); }
+  }
+
+  async function undoAction(id) {
+    // An undo changes production too, so it wants the same bearer token and on-call email as /approve.
+    const token = document.getElementById('approver-token').value.trim();
+    const approver = document.getElementById('approver-email').value.trim();
+    addLog('info', `POST /undo - ${id} by ${approver} (bearer auth)`);
+    try {
+      const r = await fetch(`${API}/undo`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json', 'Authorization': `Bearer ${token}`},
+        body:JSON.stringify({action_id:id, approver}),
+      });
+      const d = await r.json(); if (!r.ok) throw new Error(_fmtDetail(d.detail, r.statusText));
+      renderAction(d, false);
+      addLog('warn', `Action ${id} → ${d.status} · ${d.result}`);
+    } catch (e) { addLog('error', e.message); }
+  }
+
+  async function loadActions() {
+    addLog('info', 'GET /actions');
+    try {
+      const r = await fetch(`${API}/actions`); const list = await r.json();
+      if (!r.ok) throw new Error(_fmtDetail(list.detail, r.statusText));
+      const body = outputBody('sre'); body.innerHTML = '';
+      if (!list.length) { clearOutput('sre'); addLog('info','No actions yet.'); return; }
+      list.forEach(a => renderAction(a, false));
+      addLog('success', `${list.length} action(s) loaded.`);
+    } catch (e) { addLog('error', e.message); }
+  }
+
+  /* CORE: Init */
+  checkHealth();
+</script>
+</body>
+</html>
