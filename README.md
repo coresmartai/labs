@@ -35,6 +35,9 @@ labs/
   week-11/       cohortmcp, agentmesh       toolbridge (graded)
   week-12/       guardianai (guided)        safeassist (graded)
   week-13/       workbenchai (guided)       prcopilot (graded)
+  week-14/       deploycore-ci, deploycore-async (guided)   watchcore (graded)
+  week-15/       promptversioning, reliabilitykit (guided)  safeswap (graded)
+  week-16/       costguard (guided)
 ```
 
 Each guided folder follows the same shape: `app/` for the service, `tests/` for
