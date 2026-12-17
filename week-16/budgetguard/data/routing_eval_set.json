@@ -1,0 +1,42 @@
+[
+  {
+    "task": "Classify this support ticket as bug or feature: the app crashes on login.",
+    "expected_complexity": "simple"
+  },
+  {
+    "task": "Extract the invoice number and total amount from: INV-2231, total $48.10.",
+    "expected_complexity": "simple"
+  },
+  {
+    "task": "Translate 'good morning, team' into French.",
+    "expected_complexity": "simple"
+  },
+  {
+    "task": "Label the sentiment of this review: I absolutely love this product.",
+    "expected_complexity": "simple"
+  },
+  {
+    "task": "Categorize this email as spam or not spam: win a free prize right now.",
+    "expected_complexity": "simple"
+  },
+  {
+    "task": "Draft a short, friendly note telling a customer their order shipped early.",
+    "expected_complexity": "medium"
+  },
+  {
+    "task": "Turn these engineer notes into a customer-facing status update.",
+    "expected_complexity": "medium"
+  },
+  {
+    "task": "Analyze the root cause of the recurring latency spikes in the auth service and propose a remediation plan.",
+    "expected_complexity": "complex"
+  },
+  {
+    "task": "Compare three caching strategies for our API gateway and recommend a design, including the trade-offs of each.",
+    "expected_complexity": "complex"
+  },
+  {
+    "task": "You are handed an incident postmortem draft covering a multi-hour outage across the checkout, payments, and notification services. Read it carefully and then produce a structured analysis: reconstruct the timeline of contributing events, identify the primary and secondary root causes, evaluate whether the existing runbooks helped or hurt the response, and design a concrete set of follow-up action items ranked by expected impact. For each action item, explain step by step why it addresses a specific failure in the chain, estimate the engineering effort, and note any trade-offs or risks the team should weigh before committing to it in the next sprint.",
+    "expected_complexity": "complex"
+  }
+]

@@ -1,0 +1,22 @@
+# --- App + tests run on these alone (the tests need no key, no network, no GPU) ---
+fastapi==0.136.3
+starlette==1.2.1            # fastapi only asks for starlette>=0.46.0 - pinned so a clean install matches
+uvicorn[standard]==0.49.0
+pydantic==2.13.4
+pydantic-settings==2.14.1
+python-dotenv==1.2.1      # pydantic-settings reads .env with it; tests/conftest.py reads the live key
+markdown==3.7
+httpx==0.28.1
+pytest==8.3.3
+pytest-asyncio==0.24.0     # pytest.ini sets its loop scope; unset, it prints a deprecation warning
+tiktoken==0.8.0            # the cost ceiling counts input tokens with the model's tokenizer
+lemminflect==0.2.3         # the classifier's cue words in every inflected form
+numpy>=1.26,<3             # lemminflect's dependency - its forms are identical on 1.26.4 and 2.2.6
+openai==2.14.0             # the model calls (/route, live diagnosis); the tests use its error types
+
+requests==2.34.2
+
+# --- The durable store for the paused action is stdlib `sqlite3`, and the queue behind
+#     POST /webhook/alert is a plain Python list. Postgres, Redis or a real broker are the
+#     PRODUCTION swap - they drop in behind app/store.py and app/queue.py, and they are
+#     deliberately not shipped. See README "Deliberate simplifications". ---

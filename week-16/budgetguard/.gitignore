@@ -1,0 +1,20 @@
+# Secrets
+.env
+
+# Local databases (the SQLite store for paused actions)
+budgetguard.db
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS
+.DS_Store
+
+# Scratch files from signing alerts by hand
+alert.json
+big.json

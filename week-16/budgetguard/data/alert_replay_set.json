@@ -1,0 +1,35 @@
+[
+  {
+    "service": "auth-service",
+    "severity": "high",
+    "description": "p95 latency spiked over 400ms in the last hour",
+    "source": "pagerduty",
+    "expect": {
+      "likely_cause": "Resource saturation on the hot path - traffic above current capacity.",
+      "blast_radius": "low",
+      "proposal": "Scale out auth-service by one replica"
+    }
+  },
+  {
+    "service": "api-gateway",
+    "severity": "critical",
+    "description": "5xx error rate surged after the 14:02 deploy",
+    "source": "pagerduty",
+    "expect": {
+      "likely_cause": "A recent deploy or a failing dependency is raising the error rate.",
+      "blast_radius": "high",
+      "proposal": "Roll back api-gateway to the previous release"
+    }
+  },
+  {
+    "service": "queue-worker",
+    "severity": "medium",
+    "description": "consumer lag backlog is growing",
+    "source": "pagerduty",
+    "expect": {
+      "likely_cause": "Consumer throughput has fallen below producer rate; the queue is backing up.",
+      "blast_radius": "low",
+      "proposal": "Scale out queue-worker consumers to drain the backlog"
+    }
+  }
+]
