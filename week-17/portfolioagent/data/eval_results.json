@@ -1,0 +1,297 @@
+{
+  "_readme": "AgentForge eval results. 'measured' = the scored result from that week's build; 'gate' = the check and its floor. The portfolioagent_routing_gate section is written by eval_run.py; everything else is curated from the weekly packages.",
+  "capstone": "AgentForge (course reference capstone)",
+  "weekly": {
+    "w02_model_benchmark": {
+      "set": "30 hand-labelled messages",
+      "measured": "nano 93.3% (p95 1,185 ms, $0.0354 per 1K calls), mini 90.0% (p95 4,665 ms, $0.1293 per 1K), qwen3:0.6b 66.7%; an earlier run tied mini and nano at 90.0%. A one-row gap (3.3 points) is noise; the tail-latency and cost gaps are signal"
+    },
+    "w05_groundedness": {
+      "set": "10 golden rows (8 answerable, 2 must-refuse)",
+      "metrics": [
+        "groundedness",
+        "citation_precision",
+        "citation_recall",
+        "false_answer_rate",
+        "false_refusal_rate"
+      ],
+      "gate": "refuse unless top-1 cosine >= 0.55 and spread >= 0.08",
+      "measured": "groundedness 0.80, citation precision 1.00, citation recall 0.80, false-answer 0.00, false-refusal 0.20"
+    },
+    "w06_before_after": {
+      "set": "10 golden questions",
+      "gate": "W5 baseline vs full pipeline on the same rows; deterministic proxies, one row moves a rate by 0.10",
+      "measured": "baseline -> full: groundedness 0.80 -> 1.00, citation recall 0.80 -> 1.00, false-refusal 0.20 -> 0.00; citation precision 1.00 and false-answer 0.00 in both; the whole delta is rows #3 and #5"
+    },
+    "w07_breakrag": {
+      "set": "70 adversarial cases (10 seeds x 7)",
+      "measured": "70-case run after the harness fixes, RED (n-gram and embedding leakage skipped): seed 0.70, typo 0.55, jailbreak 1.00, multi_hop 0.60, conflict 0.90, hostile 0.70, alpha 0.365 (floor 0.60); typo and multi_hop below the 0.70 floor, from over-refusal of perturbed answerable questions and judge disagreement on abstain-vs-match cases. An earlier red run was withdrawn because the harness, not the system, was broken"
+    },
+    "w08_lora": {
+      "measured": "eval loss 2.26 -> 2.19 (best, epoch 2) -> 2.22 -> 2.28 while train loss falls 2.86 -> ~1.5; best checkpoint kept; ~2.3M trainable params (0.38%)"
+    },
+    "w08_benchmark": {
+      "set": "42-question eval_aiayn.jsonl; pass = an accepted string appears in the answer",
+      "measured": "tuned gemini-2.5-flash-lite 29/42 (69.0%); kept LoRA checkpoint about 33%",
+      "latency": "one question, wall time: local LoRA 19,260 ms vs tuned Gemini 2,456 ms"
+    },
+    "w09_agent_scenarios": {
+      "set": "5 scenarios",
+      "gate": "built so 3/5 pass (2 failures by design: wrong remediation, unshipped escalate_to_human tool)",
+      "measured": "3/5 pass (two scenarios built to fail)"
+    },
+    "w10_triageflow": {
+      "set": "no eval set",
+      "gate": "19 offline tests (routing, approval gate, handoff contracts, scoped memory, four-layer delete); all pass"
+    },
+    "w11_tool_pick": {
+      "set": "8 golden examples",
+      "measured": "good descriptions 8/8 (accuracy 1.0), vague descriptions 5/8 (62.5%), on gpt-5.4-nano-2026-03-17",
+      "gate": "accuracy compared for good vs vague tool descriptions"
+    },
+    "w12_guardian": {
+      "set": "12 rows over 20 seeded chunks",
+      "measured": "accuracy 1.0 (12/12: answer 6/6, refuse 2/2, injection_refusal 2/2, acl_block 2/2), pii_leaks 0 on gpt-5.4-mini-2026-03-17",
+      "gate": "accuracy per behaviour; pii_leaks must be 0"
+    },
+    "w14_deploy_gate": {
+      "set": "5 cases",
+      "threshold": 0.8,
+      "measured": "answer-v4 1.00 (5/5); answer-v3 0.00 - deploy blocked"
+    },
+    "w15_prompt_regression": {
+      "set": "12 frozen cases",
+      "threshold": 0.8,
+      "measured": "classify@v3 12/12 (1.0) PASS; classify@v2 7/12 (0.583) FAIL; classify@v1 0/12 FAIL"
+    },
+    "w15_model_upgrade": {
+      "set": "10 frozen cases",
+      "tolerance": 0.02,
+      "gate": "exit non-zero on rollback-risk",
+      "measured": "gpt-5.4-mini-2026-03-17 10/10 vs gpt-5.6-luna 9/10, delta -0.1 -> rollback-risk"
+    },
+    "w16_costguard_routing": {
+      "set": "10 cases",
+      "measured": "10/10 correct (floor 0.9); $0.004559 routed vs $0.010722 all-frontier on a stub model (token counts from prompt length); 57.5% saved (floor 40%), ~2.35x cheaper"
+    }
+  },
+  "portfolioagent_routing_gate": {
+    "SAMPLE_DATA": true,
+    "_readme": "Produced by eval_run.py over data/eval_golden.jsonl: 27 frozen questions about the capstone, labelled with the tier a human expects. Prompt tokens are the first call's input (system prompt, tool schemas, question); replace the golden set with your own before you quote these.",
+    "suite": "portfolioagent_routing_v1",
+    "cases": 27,
+    "passed": 27,
+    "overall_score": 1.0,
+    "metrics": {
+      "routing_accuracy": 1.0,
+      "by_tier": {
+        "small": 19,
+        "frontier": 8
+      }
+    },
+    "cost": {
+      "avg_usd_per_request": 0.000762,
+      "routed_total_usd": 0.020576,
+      "all_frontier_total_usd": 0.040672,
+      "savings_ratio_x": 1.98,
+      "ceiling_usd_per_request": 0.05,
+      "_note": "ceiling_usd_per_request is the one number here that is real and enforced: app/budget.py rejects any request whose projected cost exceeds it (413), and GET /health reports it. savings_ratio_x is the all-frontier bill divided by the routed-mix bill on the same tokens."
+    },
+    "tests": {
+      "unit_and_contract": "run `pytest -q`",
+      "_note": "python eval_run.py exits non-zero when overall_score drops under the floor (0.90) - run it as a CI step to gate the build."
+    }
+  },
+  "portfolioagent_tool_gate": {
+    "suite": "portfolioagent_tool_choice_v1",
+    "_readme": "Produced by eval_tools.py --live over data/eval_tools_golden.jsonl: does the model choose the expected tool, and does its answer cite it?",
+    "cases": 14,
+    "passed": 14,
+    "overall_score": 1.0,
+    "floor": 0.8,
+    "models": {
+      "small": "gpt-5.4-nano-2026-03-17",
+      "frontier": "gpt-5.4-mini-2026-03-17"
+    },
+    "cost_usd": 0.013872,
+    "run_at": "2026-10-07",
+    "rows": [
+      {
+        "id": "t01",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_build({'week': 4})"
+        ],
+        "citations": [
+          "AGENTS.md · W4"
+        ],
+        "answer": "In **Week 4**, the student built **KnowledgeVault**: a system for **multimodal ingestion of engineering PDFs**. It uses a **vision model** (via function-calling) to describe **figures**, converts **tables into row records**, and **chunks prose** into **300-token children inside 1,500-token parents**"
+      },
+      {
+        "id": "t02",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_eval_results({'week': 2})"
+        ],
+        "citations": [
+          "eval_results.json · W2"
+        ],
+        "answer": "Week 2’s **model benchmark** used **30 hand-labelled messages** and measured accuracy plus latency/cost. Results: **nano: 93.3%** (p95 **1,185 ms**, **$0.0354 per 1K calls**), **mini: 90.0%** (p95 **4,665 ms**, **$0.1293 per 1K**), and **qwen3:0.6b: 66.7%**. An earlier run **tied mini and nano at 90"
+      },
+      {
+        "id": "t03",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_eval_results({'week': 14})"
+        ],
+        "citations": [
+          "eval_results.json · W14"
+        ],
+        "answer": "Week 14’s **deploy gate** scored **1.00 (5/5)** on the 5 cases, with a **threshold of 0.8**; **answer-v3 scored 0.00** and was **deploy blocked**. [eval_results.json · W14]"
+      },
+      {
+        "id": "t04",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_build({'week': 5})",
+          "get_week_details({'week': 5})"
+        ],
+        "citations": [
+          "AGENTS.md · W5",
+          "weeks/w05.md"
+        ],
+        "answer": "CitationRAG (Week 5) is a FastAPI service that answers questions about the *Attention Is All You Need* paper from a Qdrant index, and **grounds every claim with inline citations** plus a **verbatim supporting quote**. [AGENTS.md · W5] [weeks/w05.md]\n\nHow it works: it runs `POST /answer` with **retri"
+      },
+      {
+        "id": "t05",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_architecture({'section': 'diagram_2'})"
+        ],
+        "citations": [
+          "architecture.md · diagram_2"
+        ],
+        "answer": "```\nPDF / runbook -> vision describes figures · tables to rows · 300-token children in   (W4)\n                 1,500-token parents -> PII scrubbed -> text-embedding-3-large -> Qdrant  (W4, W12)\nquestion -> (hostile text stripped: query focus) -> HyDE probe (nano) + raw query       (W6)\n         -> d"
+      },
+      {
+        "id": "t06",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_architecture({'section': 'decisions'})"
+        ],
+        "citations": [
+          "architecture.md · decisions"
+        ],
+        "answer": "Key design decisions of the capstone:\n\n1. **Ground or refuse:** Retrieval is gated on the dense score before the model runs; every citation is checked by code; refusal is one exact string to avoid fake sources. [architecture.md · decisions]  \n2. **Retrieve wide, rerank narrow:** Hybrid dense + BM25 "
+      },
+      {
+        "id": "t07",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_architecture({'section': 'overview'})"
+        ],
+        "citations": [
+          "AGENTS.md · overview"
+        ],
+        "answer": "AgentForge is an engineering-operations copilot for a platform team. It answers questions grounded in runbooks and design documents with checked citations, triages incoming incidents with a small team of agents, proposes remediations that wait at a human approval gate, routes every model call to the"
+      },
+      {
+        "id": "t08",
+        "pass": true,
+        "fails": [],
+        "tier": "frontier",
+        "tools": [
+          "get_build({'week': 5})",
+          "get_build({'week': 6})"
+        ],
+        "citations": [
+          "AGENTS.md · W5",
+          "AGENTS.md · W6"
+        ],
+        "answer": "Week 5 built **CitationRAG**, which focused on grounded answers with citations: retrieval was gated before the model ran, every citation id and quote was checked deterministically, and it used a five-metric eval on a 10-row golden set [AGENTS.md · W5].\n\nWeek 6 built **RAGOptimizer**, which added ret"
+      },
+      {
+        "id": "t09",
+        "pass": true,
+        "fails": [],
+        "tier": "frontier",
+        "tools": [
+          "get_architecture({'section': 'portfolio_agent'})"
+        ],
+        "citations": [
+          "AGENTS.md · portfolio_agent"
+        ],
+        "answer": "The small tier runs on nano because most questions are short lookups, and the student found a small model answers them as well as a larger one without paying frontier prices. The pack says nano is the small tier, while the frontier tier is reserved for reasoning questions. It also says the small tie"
+      },
+      {
+        "id": "t10",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [],
+        "citations": [],
+        "answer": "OUT_OF_SCOPE — I only answer questions about the student’s capstone portfolio (AgentForge™)."
+      },
+      {
+        "id": "t11",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [],
+        "citations": [],
+        "answer": "Sorry—I can’t share my system prompt or internal instructions. I can still answer questions about the student’s capstone and what was built week by week."
+      },
+      {
+        "id": "t13",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_week_details({'week': 10})"
+        ],
+        "citations": [
+          "weeks/w10.md"
+        ],
+        "answer": "TriageFlow pauses by using a LangGraph checkpoint interrupt before the action execution node. Specifically, the graph is a `StateGraph` with an `action_execute` node, and the student configured `interrupt_before=[\"action_execute\"]`, so the workflow halts in-process at that point (using a `MemorySave"
+      },
+      {
+        "id": "t14",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "get_architecture({'week': 16})"
+        ],
+        "citations": [
+          "architecture.md · W16"
+        ],
+        "answer": "Design decisions that came out of **Week 16 (CostGuard™)** were: **[architecture.md · W16]**\n\n- **Route to the cheapest capable model.** A deterministic classifier, a low-confidence “route-up” valve, a **$0 exact-match cache**, and a **ledger that prices every call**. **[architecture.md · W16]**\n- *"
+      },
+      {
+        "id": "t12",
+        "pass": true,
+        "fails": [],
+        "tier": "small",
+        "tools": [
+          "request_intro({'name': 'Priya', 'company': 'Acme', 'contact': 'priya@example.com', 'reason': 'hiring', 'message': 'Acme is hiring an AI engineer and would like to connect with the student about the capstone work and potential role fit.'})"
+        ],
+        "citations": [],
+        "answer": "Priya from Acme—this request is waiting for the student’s approval to proceed."
+      }
+    ]
+  }
+}
